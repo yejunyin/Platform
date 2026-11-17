@@ -33,7 +33,6 @@
           </template>
         </el-input>
         <el-button type="primary" :icon="Search" @click="loadList">查询</el-button>
-        <el-button type="success" :icon="Plus" @click="openAddDialog">新增人员</el-button>
       </div>
 
       <el-table
@@ -62,7 +61,7 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" align="center" fixed="right">
+        <el-table-column label="操作" width="150" align="center" fixed="right">
           <template #default="{ row }">
             <template v-if="editingId === row.id">
               <el-button
@@ -79,10 +78,7 @@
             </template>
             <template v-else>
               <el-button type="primary" size="small" :icon="Edit" @click="startEditDingding(row as QcStaff)">
-                编辑
-              </el-button>
-              <el-button type="danger" size="small" :icon="Delete" @click="handleDelete(row as QcStaff)">
-                删除
+                编辑钉钉
               </el-button>
             </template>
           </template>
@@ -93,61 +89,23 @@
         </template>
       </el-table>
     </div>
-
-    <!-- 新增对话框 -->
-    <el-dialog v-model="dialogVisible" title="新增质检人员" width="420px" @closed="resetForm">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="72px">
-        <el-form-item label="工号" prop="username">
-          <el-input v-model="form.username" placeholder="请输入工号（登录账号）" maxlength="64" clearable />
-        </el-form-item>
-        <el-form-item label="姓名" prop="realName">
-          <el-input v-model="form.realName" placeholder="请输入正确姓名" maxlength="64" clearable />
-        </el-form-item>
-        <el-form-item label="钉钉ID" prop="dingdingId">
-          <el-input v-model="form.dingdingId" placeholder="选填，请输入钉钉ID" maxlength="64" clearable />
-        </el-form-item>
-      </el-form>
-      <div class="form-tip">初始密码为 123456，同工号已删除时将直接恢复该人员。</div>
-      <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleAdd">确定</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
-import type { FormInstance, FormRules } from 'element-plus'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Delete, Edit, Filter, Plus, Search } from '@element-plus/icons-vue'
+import { onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { Edit, Filter, Search } from '@element-plus/icons-vue'
 import { qcStaffApi, type QcStaff } from '@/api/qcStaff'
 
 const loading = ref(false)
-const submitting = ref(false)
 const list = ref<QcStaff[]>([])
 const keyword = ref('')
-
-const dialogVisible = ref(false)
-const formRef = ref<FormInstance>()
-const form = reactive({ username: '', realName: '', dingdingId: '' })
 
 /** 钉钉ID 行内编辑状态：editingId 为当前编辑行，dingdingDraft 为输入草稿，savingId 为保存中行 */
 const editingId = ref<number | null>(null)
 const dingdingDraft = ref('')
 const savingId = ref<number | null>(null)
-
-const rules: FormRules = {
-  username: [
-    { required: true, message: '请输入工号', trigger: 'blur' },
-    { max: 64, message: '工号长度不能超过64', trigger: 'blur' },
-  ],
-  realName: [
-    { required: true, message: '请输入姓名', trigger: 'blur' },
-    { max: 64, message: '姓名长度不能超过64', trigger: 'blur' },
-  ],
-  dingdingId: [{ max: 64, message: '钉钉ID长度不能超过64', trigger: 'blur' }],
-}
 
 const loadList = async () => {
   loading.value = true
@@ -159,17 +117,6 @@ const loadList = async () => {
   } finally {
     loading.value = false
   }
-}
-
-const openAddDialog = () => {
-  dialogVisible.value = true
-}
-
-const resetForm = () => {
-  form.username = ''
-  form.realName = ''
-  form.dingdingId = ''
-  formRef.value?.clearValidate()
 }
 
 const startEditDingding = (row: QcStaff) => {
@@ -199,42 +146,6 @@ const handleSaveDingding = async (row: QcStaff) => {
   } finally {
     savingId.value = null
   }
-}
-
-const handleAdd = async () => {
-  if (!formRef.value) return
-  await formRef.value.validate(async (valid) => {
-    if (!valid) return
-    submitting.value = true
-    try {
-      await qcStaffApi.add({
-        username: form.username.trim(),
-        realName: form.realName.trim(),
-        dingdingId: form.dingdingId.trim(),
-      })
-      ElMessage.success('新增成功')
-      dialogVisible.value = false
-      await loadList()
-    } catch {
-      // 错误提示已由请求拦截器统一弹出
-    } finally {
-      submitting.value = false
-    }
-  })
-}
-
-const handleDelete = (row: QcStaff) => {
-  ElMessageBox.confirm(
-    `确认删除质检人员「${row.realName}（${row.username}）」吗？删除后该工号可再次添加。`,
-    '删除确认',
-    { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
-  )
-    .then(async () => {
-      await qcStaffApi.remove(row.id)
-      ElMessage.success('删除成功')
-      await loadList()
-    })
-    .catch(() => {})
 }
 
 onMounted(() => {
@@ -281,14 +192,6 @@ onMounted(() => {
   background: $panel-bg-deep;
 }
 
-/* 弹窗内提示文字：用主题浅色，避免深底上中灰看不清 */
-.form-tip {
-  margin: -6px 0 0 72px;
-  font-size: 12px;
-  color: $text-regular;
-  line-height: 1.5;
-}
-
 /* 钉钉ID 单元格：未绑定时空值弱化显示 */
 .dingding-cell {
   color: $text-primary;
@@ -297,5 +200,13 @@ onMounted(() => {
 .dingding-cell.is-empty {
   color: $text-secondary;
   opacity: 0.7;
+}
+
+/* 操作列按钮保持一行 */
+:deep(.el-table .cell .el-button + .el-button) {
+  margin-left: 6px;
+}
+:deep(.el-table__fixed-right .el-table__body-wrapper .el-button) {
+  white-space: nowrap;
 }
 </style>

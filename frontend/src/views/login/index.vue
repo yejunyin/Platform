@@ -79,11 +79,11 @@
 
         <el-form ref="formRef" :model="form" :rules="rules" class="login-form">
           <div class="lf-group">
-            <div class="lf-label"><el-icon><User /></el-icon> USER-ID</div>
+            <div class="lf-label"><el-icon><User /></el-icon> NAME</div>
             <el-form-item prop="username">
-              <el-input v-model="form.username" placeholder="请输入账号" size="large">
+              <el-input v-model="form.username" placeholder="请输入姓名 / 工号" size="large">
                 <template #prefix>
-                  <span class="mono" style="color:#3f4f66">USR/</span>
+                  <span class="mono" style="color:#3f4f66">WHO/</span>
                 </template>
               </el-input>
             </el-form-item>
@@ -131,7 +131,7 @@
 
         <div class="login-footer">
           <el-tag effect="dark" type="primary" size="small" class="mono">
-            DEMO&nbsp;ACC · admin / 123456
+            姓名 / 工号 + 密码登录 
           </el-tag>
         </div>
       </div>
@@ -151,6 +151,7 @@
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { ROLES } from '@/config/permissions'
 import { ElMessage, FormInstance, FormRules } from 'element-plus'
 import { Cpu, User, Lock, Connection, Aim, DataBoard } from '@element-plus/icons-vue'
 
@@ -162,9 +163,9 @@ const loading = ref(false)
 const nowTime = ref('')
 
 const form = reactive({
-  username: 'admin',
-  password: '123456',
-  remember: true,
+  username: '',
+  password: '',
+  remember: false,
   sso: false,
 })
 
@@ -186,11 +187,25 @@ const handleLogin = async () => {
     if (valid) {
       loading.value = true
       try {
-        await new Promise((r) => setTimeout(r, 600))
-        userStore.setToken('mock-dev-token')
-        ElMessage.success('身份验证通过 · 正在进入中控室')
+        // 调后端 /api/v1/auth/login
+        await userStore.login(form.username.trim(), form.password)
+
+        const roleLabel = ROLES.find(r => r.key === userStore.role)?.label ?? userStore.role
+        ElMessage.success(`身份验证通过 · 「${userStore.userInfo.realName}」(${roleLabel})`)
+
+        // 跳转
         const redirect = (route.query.redirect as string) || '/dashboard'
-        router.push(redirect)
+        if (userStore.hasPathAccess(redirect)) {
+          router.push(redirect)
+        } else {
+          router.push('/dashboard')
+        }
+      } catch (e: any) {
+        // userStore.login 内部会抛异常，request.ts 也会 ElMessage.error
+        // 这里只做兜底（request.ts 已经弹过错误提示）
+        if (!e?.message || !e.message.includes('password')) {
+          // request 已经提示过，这里不重复弹
+        }
       } finally {
         loading.value = false
       }

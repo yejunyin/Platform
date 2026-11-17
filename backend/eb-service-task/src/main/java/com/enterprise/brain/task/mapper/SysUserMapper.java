@@ -34,6 +34,12 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
     SysUser selectByUsername(@Param("username") String username);
 
     /**
+     * 按真实姓名精确查询（含已软删除记录）
+     */
+    @Select("SELECT TOP 1 * FROM sys_user WHERE real_name = #{real_name} ORDER BY id")
+    SysUser selectByRealName(@Param("real_name") String realName);
+
+    /**
      * 当前最大ID（表主键非自增，新增时应用层赋值）
      */
     @Select("SELECT ISNULL(MAX(id), 0) FROM sys_user")

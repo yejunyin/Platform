@@ -20,7 +20,7 @@
         <div class="ss-item"><i class="led-dot led-warn"></i><span>ALM&nbsp;02</span></div>
       </div>
 
-      <!-- 菜单 -->
+      <!-- 菜单（动态：根据权限过滤） -->
       <el-menu
         :default-active="activeMenu"
         :collapse="isCollapse"
@@ -28,114 +28,28 @@
         router
         class="sidebar-menu"
       >
-        <el-menu-item index="/dashboard">
-          <el-icon><House /></el-icon>
-          <template #title><span>工作台</span></template>
-        </el-menu-item>
-        <el-sub-menu index="/task">
-          <template #title>
-            <el-icon><Tickets /></el-icon>
-            <span>任务中心</span>
-          </template>
-          <el-menu-item index="/task/pending">
-            <el-icon><Clock /></el-icon>
-            <template #title>待办任务</template>
+        <template v-for="item in visibleTopMenus" :key="item.path">
+          <!-- 顶级菜单且无子菜单 -->
+          <el-menu-item v-if="!item.children?.length" :index="item.path">
+            <el-icon><component :is="item.icon || 'Menu'" /></el-icon>
+            <template #title><span>{{ item.title }}</span></template>
           </el-menu-item>
-          <el-menu-item index="/task/done">
-            <el-icon><Finished /></el-icon>
-            <template #title>已办任务</template>
-          </el-menu-item>
-          <el-menu-item index="/task/statistics">
-            <el-icon><DataAnalysis /></el-icon>
-            <template #title>任务统计</template>
-          </el-menu-item>
-          <el-menu-item index="/task/material-call">
-            <el-icon><Box /></el-icon>
-            <template #title>物料呼叫</template>
-          </el-menu-item>
-          <el-menu-item index="/task/wms-picking">
-            <el-icon><Van /></el-icon>
-            <template #title>WMS叫料</template>
-          </el-menu-item>
-          <!-- 定时领料 & 一键领料 暂时隐藏（后端保留）
-          <el-menu-item index="/task/wms-pick-task">
-            <el-icon><Timer /></el-icon>
-            <template #title>定时领料任务</template>
-          </el-menu-item>
-          <el-menu-item index="/task/wms-one-click-pick">
-            <el-icon><Lightning /></el-icon>
-            <template #title>一键领料</template>
-          </el-menu-item>
-          -->
-        </el-sub-menu>
-        <el-sub-menu index="/qms">
-          <template #title>
-            <el-icon><CircleCheck /></el-icon>
-            <span>质量管理</span>
-          </template>
-          <el-menu-item index="/qms/iqc">
-            <el-icon><Box /></el-icon>
-            <template #title>来料检验</template>
-          </el-menu-item>
-          <el-menu-item index="/qms/ipqc">
-            <el-icon><Monitor /></el-icon>
-            <template #title>过程检验</template>
-          </el-menu-item>
-          <el-menu-item index="/qms/fqc">
-            <el-icon><Files /></el-icon>
-            <template #title>成品检验</template>
-          </el-menu-item>
-          <el-menu-item index="/qms/nonconforming">
-            <el-icon><WarningFilled /></el-icon>
-            <template #title>不合格品处理</template>
-          </el-menu-item>
-          <el-menu-item index="/qms/report">
-            <el-icon><TrendCharts /></el-icon>
-            <template #title>质量报表</template>
-          </el-menu-item>
-          <el-menu-item index="/qms/staff">
-            <el-icon><User /></el-icon>
-            <template #title>质检人员维护</template>
-          </el-menu-item>
-        </el-sub-menu>
-        <el-sub-menu index="/wage">
-          <template #title>
-            <el-icon><Money /></el-icon>
-            <span>工资核算</span>
-          </template>
-          <el-menu-item index="/wage/materials">
-            <el-icon><Box /></el-icon>
-            <template #title>用料清单查询</template>
-          </el-menu-item>
-          <el-menu-item index="/wage/orders">
-            <el-icon><Tickets /></el-icon>
-            <template #title>生产任务单</template>
-          </el-menu-item>
-          <el-menu-item index="/wage/paystat">
-            <el-icon><DocumentChecked /></el-icon>
-            <template #title>计件复核</template>
-          </el-menu-item>
-          <el-menu-item index="/wage/wage-manage">
-            <el-icon><Wallet /></el-icon>
-            <template #title>工资管理</template>
-          </el-menu-item>
-          <el-menu-item index="/wage/staff">
-            <el-icon><User /></el-icon>
-            <template #title>员工基础资料</template>
-          </el-menu-item>
-          <el-menu-item index="/wage/groups">
-            <el-icon><UserFilled /></el-icon>
-            <template #title>人员小组</template>
-          </el-menu-item>
-          <el-menu-item index="/wage/price">
-            <el-icon><PriceTag /></el-icon>
-            <template #title>单价工序资料</template>
-          </el-menu-item>
-          <el-menu-item index="/wage/process">
-            <el-icon><SetUp /></el-icon>
-            <template #title>工序资料</template>
-          </el-menu-item>
-        </el-sub-menu>
+          <!-- 顶级菜单有子菜单 -->
+          <el-sub-menu v-else :index="item.path">
+            <template #title>
+              <el-icon><component :is="item.icon || 'Menu'" /></el-icon>
+              <span>{{ item.title }}</span>
+            </template>
+            <el-menu-item
+              v-for="child in filterChildren(item.children)"
+              :key="child.path"
+              :index="child.path"
+            >
+              <el-icon><component :is="child.icon || 'Document'" /></el-icon>
+              <template #title>{{ child.title }}</template>
+            </el-menu-item>
+          </el-sub-menu>
+        </template>
       </el-menu>
 
       <!-- 侧边底部铭牌 -->
@@ -194,8 +108,10 @@
                 <span class="ring-on"></span>
               </div>
               <div class="user-meta">
-                <div class="user-name">{{ userStore.userInfo.realName }}</div>
-                <div class="user-role">OPERATOR&nbsp;·&nbsp;LEVEL-3</div>
+                <div class="user-name">{{ userStore.userInfo?.realName }}</div>
+                <div class="user-role">
+                  {{ roleLabel }}
+                </div>
               </div>
               <el-icon class="arrow-down"><ArrowDown /></el-icon>
             </div>
@@ -203,6 +119,9 @@
               <el-dropdown-menu>
                 <el-dropdown-item command="profile">
                   <el-icon><User /></el-icon>个人中心
+                </el-dropdown-item>
+                <el-dropdown-item v-if="userStore.isAdmin" command="permissions">
+                  <el-icon><Lock /></el-icon>权限配置
                 </el-dropdown-item>
                 <el-dropdown-item command="logout" divided>
                   <el-icon><SwitchButton /></el-icon>退出登录
@@ -228,14 +147,22 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { ROLES } from '@/config/permissions'
 import { taskApi } from '@/api/task'
 import {
-  Cpu, House, Tickets, Clock, Finished, DataAnalysis,
-  Bell, User, ArrowDown, SwitchButton, Expand, Fold,
-  CircleCheck, Box, Monitor, Files, WarningFilled, TrendCharts,
-  Money, DocumentChecked, Wallet, UserFilled, PriceTag, SetUp, Van, Timer, Lightning
+  Cpu, Bell, User, ArrowDown, SwitchButton, Expand, Fold, Lock,
+  Menu, Document,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+interface MenuNode {
+  path: string
+  title: string
+  icon?: string
+  hidden?: boolean
+  domain?: string
+  children?: MenuNode[]
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -253,6 +180,50 @@ const updateTime = () => {
   nowTime.value = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
+/** 从 router 自动收集顶级 + 子菜单结构 */
+const buildMenuTree = (): MenuNode[] => {
+  const root = router.options.routes.find(r => r.path === '/')
+  if (!root || !root.children) return []
+  return root.children
+    .filter(child => child.name !== 'Login' && child.name !== '403' && child.name !== '404')
+    .map(child => {
+      const node: MenuNode = {
+        path: `/${child.path}`,
+        title: (child.meta?.title as string) || '',
+        icon: child.meta?.icon as string | undefined,
+        hidden: child.meta?.hidden as boolean | undefined,
+        domain: child.meta?.domain as string | undefined,
+      }
+      if (child.children?.length) {
+        node.children = child.children
+          .filter(c => c.name)
+          .map(c => ({
+            path: `/${child.path}/${c.path}`,
+            title: (c.meta?.title as string) || '',
+            icon: c.meta?.icon as string | undefined,
+            hidden: c.meta?.hidden as boolean | undefined,
+            domain: c.meta?.domain as string | undefined,
+          }))
+      }
+      return node
+    })
+}
+
+/** 顶级菜单：按权限过滤 + 过滤隐藏 */
+const visibleTopMenus = computed<MenuNode[]>(() => {
+  return buildMenuTree().filter(item => {
+    if (item.hidden) return false
+    if (item.domain && !userStore.hasDomainAccess(item.domain as any)) return false
+    return true
+  })
+})
+
+/** 子菜单：过滤隐藏 + 按权限（子菜单 domain 与父一致） */
+const filterChildren = (children?: MenuNode[]): MenuNode[] => {
+  if (!children) return []
+  return children.filter(c => !c.hidden)
+}
+
 const activeMenu = computed(() => route.path)
 const breadCrumbs = computed(() => {
   const crumbs: string[] = []
@@ -264,14 +235,21 @@ const breadCrumbs = computed(() => {
   return crumbs.length ? crumbs : ['工作台']
 })
 
+/** 当前角色中文名称 */
+const roleLabel = computed(() => {
+  const r = userStore.role
+  if (!r) return '未登录'
+  return ROLES.find(x => x.key === r)?.label ?? r
+})
+
 const loadUnreadCount = async () => {
   try {
-    const res = await taskApi.getStatistics(userStore.userInfo.id)
+    const res = await taskApi.getStatistics(userStore.userInfo?.id ?? 1)
     if (res.code === 200) {
       unreadCount.value = res.data.unreadCount || 0
     }
-  } catch (e) {
-    unreadCount.value = 4
+  } catch {
+    unreadCount.value = 0
   }
 }
 
@@ -282,12 +260,14 @@ const handleCommand = (cmd: string) => {
       cancelButtonText: '取消',
       type: 'warning',
     })
-      .then(() => {
-        userStore.logout()
+      .then(async () => {
+        await userStore.logout()
         ElMessage.success('已退出登录')
-        router.push('/login')
+        router.replace('/login')
       })
       .catch(() => {})
+  } else if (cmd === 'permissions') {
+    router.push('/system/permissions')
   } else if (cmd === 'profile') {
     ElMessage.info('个人中心功能开发中')
   }

@@ -40,6 +40,12 @@ public class SysUser implements Serializable {
     @Schema(description = "手机号")
     private String phone;
 
+    @Schema(description = "头像URL")
+    private String avatar;
+
+    @Schema(description = "部门ID")
+    private Long deptId;
+
     /** 数据库列为连续小写 dingdingid（无下划线），需显式指定列名，避免驼峰转下划线后映射为 ding_ding_id */
     @TableField("dingdingid")
     @Schema(description = "钉钉ID")
@@ -47,6 +53,9 @@ public class SysUser implements Serializable {
 
     @Schema(description = "状态 1启用 0停用")
     private Integer status;
+
+    @Schema(description = "角色 key：admin/manager/operator/viewer/guest")
+    private String role;
 
     @Schema(description = "是否删除 0正常 1已删除（软删除）")
     private Integer deleted;
