@@ -9,8 +9,7 @@ backend/.vscode/
 .trae/
 .screenshots/
 .tools/
-target/
-frontend.zip
 logs/
 backend/eb-service-task/logs/
-backend/eb-service-task/logs/
+frontend.zip
+target/

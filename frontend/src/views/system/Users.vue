@@ -16,7 +16,7 @@
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
         <el-select v-model="form.role" placeholder="角色" clearable style="width: 160px" @change="loadPage">
-          <el-option v-for="r in ROLES" :key="r.key" :label="r.label" :value="r.key" />
+          <el-option v-for="r in roles" :key="r.roleKey" :label="r.label" :value="r.roleKey" />
         </el-select>
         <el-select v-model="form.status" placeholder="状态" clearable style="width: 120px" @change="loadPage">
           <el-option label="启用" :value="1" />
@@ -78,11 +78,11 @@
           <el-input v-model="editForm.realName" placeholder="真实姓名" />
         </el-form-item>
         <el-form-item v-if="!editForm.id" label="初始密码" prop="password">
-          <el-input v-model="editForm.password" placeholder="默认 admin123（BCrypt 存储）" />
+          <el-input v-model="editForm.password" placeholder="默认 123.321（BCrypt 存储）" />
         </el-form-item>
         <el-form-item label="角色" prop="role">
           <el-select v-model="editForm.role" style="width: 100%">
-            <el-option v-for="r in ROLES" :key="r.key" :label="r.label" :value="r.key" />
+            <el-option v-for="r in roles" :key="r.roleKey" :label="r.label" :value="r.roleKey" />
           </el-select>
         </el-form-item>
         <el-form-item label="邮箱">
@@ -107,13 +107,14 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, FormInstance, FormRules } from 'element-plus'
 import { Search, Plus } from '@element-plus/icons-vue'
-import { ROLES } from '@/config/permissions'
 import { userApi, type UserRow } from '@/api/user'
+import { roleApi, type RoleRow } from '@/api/role'
 
 const loading = ref(false)
 const saving = ref(false)
 const list = ref<UserRow[]>([])
 const total = ref(0)
+const roles = ref<RoleRow[]>([])
 
 const form = reactive({
   pageNum: 1,
@@ -129,8 +130,8 @@ const editForm = reactive({
   id: null as number | null,
   username: '',
   realName: '',
-  password: 'admin123',
-  role: 'operator',
+  password: '123.321',
+  role: '',
   email: '',
   phone: '',
   statusActive: '1',
@@ -144,12 +145,19 @@ const editRules: FormRules = {
 
 const dialogTitle = () => (editForm.id ? '编辑用户' : '新增用户')
 
-const roleLabel = (role: string) => ROLES.find(r => r.key === role)?.label ?? role
-const roleTagType = (role: string): 'success' | 'warning' | 'info' | 'danger' | undefined => {
-  const map: Record<string, 'success' | 'warning' | 'info' | 'danger'> = {
+const roleLabel = (roleKey: string) => roles.value.find(r => r.roleKey === roleKey)?.label ?? roleKey
+const roleTagType = (roleKey: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
+  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
     admin: 'danger', manager: 'warning', operator: 'success', viewer: 'info', guest: 'info',
   }
-  return map[role]
+  return map[roleKey] ?? 'primary'
+}
+
+const loadRoles = async () => {
+  try {
+    const res = await roleApi.list()
+    roles.value = res.data ?? []
+  } catch { /* ignore */ }
 }
 
 const loadPage = async () => {
@@ -173,7 +181,7 @@ const resetForm = () => {
   editForm.id = null
   editForm.username = ''
   editForm.realName = ''
-  editForm.password = 'admin123'
+  editForm.password = '123.321'
   editForm.role = 'operator'
   editForm.email = ''
   editForm.phone = ''
@@ -240,14 +248,14 @@ const handleDelete = async (row: UserRow) => {
 
 const handleResetPwd = async (row: UserRow) => {
   await ElMessageBox.confirm(
-    `确定要把「${row.realName}」的密码重置为 admin123 吗？`, '重置密码',
+    `确定要把「${row.realName}」的密码重置为 123.321 吗？`, '重置密码',
     { confirmButtonText: '重置', cancelButtonText: '取消', type: 'warning' }
   )
   await userApi.resetPassword(row.id)
-  ElMessage.success('密码已重置为 admin123')
+  ElMessage.success('密码已重置为 123.321')
 }
 
-onMounted(() => loadPage())
+onMounted(async () => { await loadRoles(); await loadPage() })
 </script>
 
 <style lang="scss" scoped>

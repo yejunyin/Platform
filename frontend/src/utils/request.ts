@@ -29,9 +29,14 @@ const service: AxiosInstance = axios.create({
 service.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     NProgress.start()
-    const token = localStorage.getItem('token')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
+    // 登录/登出接口不携带旧 token（避免后端重启后旧 token 被校验返回 401）
+    const url = config.url || ''
+    const skipAuth = url.includes('/auth/login') || url.includes('/auth/logout')
+    if (!skipAuth) {
+      const token = localStorage.getItem('token')
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`
+      }
     }
     return config
   },

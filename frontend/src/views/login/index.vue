@@ -213,7 +213,13 @@ const handleLogin = async () => {
   })
 }
 
-onMounted(() => { updateTime(); timer = setInterval(updateTime, 1000) })
+onMounted(() => {
+  // 进入登录页强制清掉旧 token（避免后端重启后旧 token 残留导致 401）
+  localStorage.removeItem('token')
+  localStorage.removeItem('userInfo')
+  localStorage.removeItem('accessibleDomains')
+  updateTime(); timer = setInterval(updateTime, 1000)
+})
 onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 </script>
 

@@ -27,7 +27,7 @@ public interface DbMaterialReasonMapper extends BaseMapper<DbMaterialReason> {
      */
     @Select("select u.username as staffCode, u.real_name as staffName " +
             "from sys_user u " +
-            "where u.deleted = 0 and u.status = 1 " +
+            "where u.deleted = 0 and u.status = 1 and u.role = 'qc_inspector' " +
             "order by u.id")
     List<QcStaffDTO> selectAllStaffList();
 }

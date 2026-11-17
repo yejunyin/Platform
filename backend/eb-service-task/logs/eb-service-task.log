@@ -1,2 +1,43 @@
-2026-11-14 08:38:22.745 [SpringApplicationShutdownHook] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closing ...
-2026-11-14 08:38:22.756 [SpringApplicationShutdownHook] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closed
+2026-11-17 10:22:56.420 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-17 10:22:56.546 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 55108 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-17 10:22:56.548 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-17 10:22:58.582 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=1e0b8052-fd41-3347-ac41-7d62a8000612
+2026-11-17 10:23:00.024 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-17 10:23:00.058 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-17 10:23:00.063 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-17 10:23:00.065 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-17 10:23:00.132 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-17 10:23:00.133 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 3472 ms
+2026-11-17 10:23:00.390 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-17 10:23:00.932 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-17 10:23:03.097 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-17 10:23:03.108 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-17 10:23:04.166 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-17 10:23:04.438 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-17 10:23:04.451 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 9.611 seconds (process running for 10.103)
+2026-11-17 10:23:08.211 [http-nio-0.0.0.0-8081-exec-1] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-17 10:23:08.212 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-11-17 10:23:08.337 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 124 ms
+2026-11-17 10:23:15.736 [http-nio-0.0.0.0-8081-exec-6] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录响应: {"Message":"用户密码在890天后到期，需要现在修改密码？","MessageCode":"CheckPasswordPolicy","LoginResultType":1,"Context":{"UserLocale":"zh-CN","LogLocale":"zh-CN","DBid":"692fb7433ff3c1","DatabaseType":3,"SessionId":"3me1wli5ek0k1xqgxrfyuza4","UseLanguages":[{"LocaleId":2052,"LocaleName":"中文(简体)","Alias":"CN","LicenseType":0}],"UserId":2090549,"UserName":"叶军营","CustomName":"华丽电器制造有限公司","DisplayVersion":"9.0.434.12","DataCenterName":"华丽电器制造有限公司","UserToken":"9577ba81-d730-4eee-9475-b95eb710300d","CurrentOrganizatio...(truncated)
+2026-11-17 10:23:15.742 [http-nio-0.0.0.0-8081-exec-6] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录成功 kdservice-sessionid=25187be4-adfb-4ce0-a6ff-6fb4e0f7a7f3 ASP.NET_SessionId=3me1wli5ek0k1xqgxrfyuza4
+2026-11-17 10:23:15.772 [http-nio-0.0.0.0-8081-exec-6] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MO) 响应: [["WORK26091439639A","2026-09-26T00:00:00","2026-11-05T00:00:00",0.0,201.0000000000,"4","1060016019","IW2003 950Nm锂电冲击扳手整机（塑盒装）英规TC05  两电一充-Taskstar","102",1054981]]
+2026-11-17 10:23:15.841 [http-nio-0.0.0.0-8081-exec-5] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MO) 响应: [["WORK26091439639A","2026-09-26T00:00:00","2026-11-05T00:00:00",0.0,201.0000000000,"4","1060016019","IW2003 950Nm锂电冲击扳手整机（塑盒装）英规TC05  两电一充-Taskstar","102",1054981]]
+2026-11-17 10:23:16.028 [http-nio-0.0.0.0-8081-exec-5] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_PPBOM) 响应: [[1059595,"PPBOM00949491","WORK26091439639A","8020042001","梅花盘头平端自攻螺丝ST3.5×16（镀黑镍）","DD2402",2412.0000000000,"zhi1","只",2412.0000000000," "],[1059595,"PPBOM00949491","WORK26091439639A","6290046001","DD2402 档位调节盖板-黑色","DD2402",201.0000000000,"zhi1","只",201.0000000000," "],[1059595,"PPBOM00949491","WORK26091439639A","8000025002","十字盘头螺丝M4×10 （发黑）","1003、30255、8265、31255、8265B、8266、8268、8269、1059、1069",201.0000000000,"zhi1","只",201.0000000000," "],[1059595,"PPBOM00949491","WORK26091439639A","602107...(truncated)
+2026-11-17 10:23:16.165 [http-nio-0.0.0.0-8081-exec-5] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(STK_Inventory) 响应: [["6420025001","102","20250902","","005.018","LB按单存储仓",103691,0.0],["9360017001","102","20251202","","005.007","LB装配现场仓",0,0.0],["5620043001","102","20251014","","005.004","LB电机仓库",106189,0.0],["8000025002","102","20250925","","005.018","LB按单存储仓",104243,0.0],["5580007004","102","251126-008-0195","","005.018","LB按单存储仓",104571,0.0],["9180010001","102","20251202","","005.013","LB收料仓库",0,0.0],["9180010001","102","20251202","","005.013","LB收料仓库",0,0.0],["4880034004","102","251202-008-0214","XSDD25117...(truncated)
+2026-11-17 12:19:06.673 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-17 12:19:06.854 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 36448 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-17 12:19:06.856 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-17 12:19:09.287 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=1e0b8052-fd41-3347-ac41-7d62a8000612
+2026-11-17 12:19:10.945 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-17 12:19:10.968 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-17 12:19:10.971 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-17 12:19:10.972 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-17 12:19:11.071 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-17 12:19:11.072 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 4079 ms
+2026-11-17 12:19:11.466 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-17 12:19:12.267 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-17 12:19:16.517 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-17 12:19:16.607 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-17 12:19:18.078 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-17 12:19:18.501 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-17 12:19:18.518 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 13.616 seconds (process running for 14.367)

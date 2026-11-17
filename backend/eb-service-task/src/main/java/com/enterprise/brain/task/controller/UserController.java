@@ -152,14 +152,14 @@ public class UserController {
     }
 
     @PutMapping("/{id}/reset-password")
-    @Operation(summary = "重置密码", description = "重置为 123456")
+    @Operation(summary = "重置密码", description = "重置为 123.321")
     public Result<String> resetPassword(@PathVariable Long id,
                                        @RequestBody(required = false) Map<String, String> body) {
         SysUser u = sysUserMapper.selectById(id);
         if (u == null || (u.getDeleted() != null && u.getDeleted() == 1)) {
             return Result.error(400, "用户不存在");
         }
-        String newPwd = (body != null && body.get("newPassword") != null) ? body.get("newPassword") : "123456";
+        String newPwd = (body != null && body.get("newPassword") != null) ? body.get("newPassword") : "123.321";
         u.setPassword(encoder.encode(newPwd));
         u.setUpdateTime(LocalDateTime.now());
         sysUserMapper.updateById(u);

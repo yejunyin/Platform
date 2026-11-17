@@ -24,9 +24,9 @@ import java.util.List;
 @Service
 public class WageStaffService {
 
-    /** 新增员工默认密码（123456 的 BCrypt 密文，与质检人员维护一致） */
+    /** 新增员工默认密码（123.321 的 BCrypt 密文，与质检人员维护一致） */
     private static final String DEFAULT_PASSWORD =
-            "$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2";
+            "$2a$10$XSzYa/FWjsxJJDwNrwwXFeSWYcwkJk8U5BBT6OiYZHKqpcpPZhcP6";
 
     /** 系统管理员受保护，不允许在工资资料中删除 */
     private static final String PROTECTED_ADMIN = "admin";

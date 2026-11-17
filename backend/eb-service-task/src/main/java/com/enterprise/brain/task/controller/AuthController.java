@@ -6,22 +6,26 @@ import com.enterprise.brain.task.mapper.SysRolePermissionMapper;
 import com.enterprise.brain.task.mapper.SysUserMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.annotation.Resource;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 登录鉴权接口
+ * <p>
+ * Token 存储于内存 ConcurrentHashMap，支持滑动过期：
+ * 每次 resolveUser 校验成功后自动续期 token-ttl-seconds，
+ * 即 30 分钟内有任何请求都会重新获得完整的 30 分钟有效期。
  */
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "登录鉴权", description = "用户登录 / 当前用户信息 / 登出")
+@Tag(name = "登录鉴权", description = "用户登录 / 当前用户信息 / 登出（滑动过期）")
 public class AuthController {
 
     @Resource
@@ -32,11 +36,28 @@ public class AuthController {
 
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    @Value("${enterprise-brain.auth.token-ttl-seconds:28800}")
+    @Value("${enterprise-brain.auth.token-ttl-seconds:1800}")
     private long tokenTtlSeconds;
 
-    /** 内存 token → user 映射（单机演示用，后续可换 JWT / Redis） */
-    private final Map<String, SysUser> tokenStore = new java.util.concurrent.ConcurrentHashMap<>();
+    /** token → { user, expireAt }（滑动过期核心） */
+    private final Map<String, TokenEntry> tokenStore = new ConcurrentHashMap<>();
+
+    /** token 存储条目 */
+    private record TokenEntry(SysUser user, long expireAt) {
+        boolean isExpired() { return System.currentTimeMillis() > expireAt; }
+        TokenEntry renew(long ttlSec) { return new TokenEntry(user, System.currentTimeMillis() + ttlSec * 1000L); }
+    }
+
+    /** 定时清理过期 token（每 5 分钟跑一次，避免内存泄漏） */
+    @Scheduled(fixedDelay = 300_000)
+    public void cleanupExpired() {
+        long now = System.currentTimeMillis();
+        tokenStore.entrySet().removeIf(e -> now > e.getValue().expireAt);
+    }
+
+    /** 应用关闭时清空 */
+    @PreDestroy
+    public void destroy() { tokenStore.clear(); }
 
     @PostMapping("/login")
     @Operation(summary = "账号密码登录", description = "校验账号密码，返回 token 和用户信息（含角色和权限）")
@@ -52,7 +73,7 @@ public class AuthController {
         if (user == null) {
             user = sysUserMapper.selectByRealName(username.trim());
         }
-        if (user == null || user.getDeleted() != null && user.getDeleted() == 1) {
+        if (user == null || (user.getDeleted() != null && user.getDeleted() == 1)) {
             return Result.error(400, "账号或姓名不存在");
         }
         if (user.getStatus() != null && user.getStatus() == 0) {
@@ -64,9 +85,10 @@ public class AuthController {
             return Result.error(401, "密码错误");
         }
 
-        // 生成 token
+        // 生成 token → 存内存（初始有效期 tokenTtlSeconds）
         String token = "eb-" + UUID.randomUUID().toString().replace("-", "");
-        tokenStore.put(token, user);
+        long expireAt = System.currentTimeMillis() + tokenTtlSeconds * 1000L;
+        tokenStore.put(token, new TokenEntry(user, expireAt));
 
         // 查询用户可访问的大目录
         String role = user.getRole() != null ? user.getRole() : "operator";
@@ -97,7 +119,7 @@ public class AuthController {
     @Operation(summary = "当前登录用户信息", description = "根据 token 返回当前用户（含角色和权限）")
     public Result<Map<String, Object>> me(@RequestHeader(value = "Authorization", required = false) String auth) {
         SysUser user = resolveUser(auth);
-        if (user == null) return Result.error(401, "未登录或 token 无效");
+        if (user == null) return Result.error(401, "登录已过期，请重新登录");
 
         String role = user.getRole() != null ? user.getRole() : "operator";
         List<String> domains = rolePermMapper.selectDomainsByRole(role);
@@ -126,11 +148,22 @@ public class AuthController {
         return Result.success();
     }
 
-    /** 从 Authorization 头提取用户（无 Token 返回 null） */
+    /**
+     * 从 Authorization 头提取用户，并自动续期 token TTL（滑动过期核心）。
+     * 30 分钟内有任何请求，都会重新获得完整的 30 分钟有效期。
+     */
     public SysUser resolveUser(String authHeader) {
         String token = extractToken(authHeader);
         if (token == null) return null;
-        return tokenStore.get(token);
+        TokenEntry entry = tokenStore.get(token);
+        if (entry == null) return null;
+        if (entry.isExpired()) {
+            tokenStore.remove(token);
+            return null;
+        }
+        // 滑动续期：刷新 expireAt
+        tokenStore.put(token, entry.renew(tokenTtlSeconds));
+        return entry.user;
     }
 
     private String extractToken(String authHeader) {

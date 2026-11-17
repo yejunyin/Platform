@@ -4,7 +4,7 @@
       <div class="industrial-panel__title">
         <span class="industrial-panel__bar" />
         员工基础资料
-        <span class="crud-tip">身份复用系统账号（工号=登录账号，初始密码 123456），工种/系数/小组为工资扩展属性</span>
+        <span class="crud-tip">身份复用系统账号（工号=登录账号，初始密码 123.321），工种/系数/小组为工资扩展属性</span>
       </div>
 
       <div class="toolbar">

@@ -43,6 +43,13 @@ public class PermissionController {
     @Transactional
     @Operation(summary = "保存完整权限矩阵", description = "入参 { roleKey: [domainKey,...], ... }。会覆盖已有配置。admin 强制拥有全部目录。")
     public Result<Void> saveMatrix(@RequestBody Map<String, List<String>> matrix) {
+        // 强制：所有角色必须包含 dashboard（工作台是默认权限，不可取消）
+        for (Map.Entry<String, List<String>> e : matrix.entrySet()) {
+            if (e.getValue() == null) continue;
+            if (!e.getValue().contains("dashboard")) {
+                e.getValue().add("dashboard");
+            }
+        }
         // 校验 admin 必须包含 system（强制）
         List<String> adminDomains = matrix.get("admin");
         if (adminDomains != null && !adminDomains.contains("system")) {

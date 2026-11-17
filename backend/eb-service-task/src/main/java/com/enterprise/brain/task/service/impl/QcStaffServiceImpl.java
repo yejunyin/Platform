@@ -20,9 +20,9 @@ import java.util.List;
 @Service
 public class QcStaffServiceImpl implements QcStaffService {
 
-    /** 新增人员默认密码（123456 的 BCrypt 密文，与初始化脚本种子用户一致） */
+    /** 新增人员默认密码（123.321 的 BCrypt 密文，与初始化脚本种子用户一致） */
     private static final String DEFAULT_PASSWORD =
-            "$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2";
+            "$2a$10$XSzYa/FWjsxJJDwNrwwXFeSWYcwkJk8U5BBT6OiYZHKqpcpPZhcP6";
 
     /** 受保护账号：系统管理员不允许在质检人员维护中删除 */
     private static final String PROTECTED_ADMIN = "admin";
