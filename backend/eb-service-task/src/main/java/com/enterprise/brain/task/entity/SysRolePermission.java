@@ -10,8 +10,13 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 角色-大目录权限 (sys_role_permission)
- * <p>以大目录（dashboard/task/qms/wage/system）为分割点。</p>
+ * 角色-权限 (sys_role_permission)
+ * <p>domain_key 存储格式：</p>
+ * <ul>
+ *   <li>旧版：大目录 key（dashboard/task/qms/wage/system）</li>
+ *   <li>新版：子目录 key（如 wage:report、task:pending、system:permissions）</li>
+ * </ul>
+ * <p>前端会自动将旧版大目录 key 展开为对应的所有子目录 key。</p>
  */
 @Data
 @TableName("sys_role_permission")

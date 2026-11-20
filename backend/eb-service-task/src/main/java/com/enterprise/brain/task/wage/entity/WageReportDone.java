@@ -1,12 +1,14 @@
 package com.enterprise.brain.task.wage.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 工资核算 - 生产汇报单已报工记录（幂等表）
@@ -35,4 +37,14 @@ public class WageReportDone implements Serializable {
 
     /** 创建时间 */
     private LocalDateTime createTime;
+
+    // ---- 聚合字段（关联查询带出，非本表列） ----
+
+    /** 物料编码列表（去重，非持久化） */
+    @TableField(exist = false)
+    private List<String> materialCodes;
+
+    /** 物料名称列表（去重，非持久化，与 materialCodes 一一对应） */
+    @TableField(exist = false)
+    private List<String> materialNames;
 }

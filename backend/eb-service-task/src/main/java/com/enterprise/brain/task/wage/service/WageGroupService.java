@@ -1,6 +1,7 @@
 package com.enterprise.brain.task.wage.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.enterprise.brain.common.exception.BusinessException;
 import com.enterprise.brain.task.wage.dto.WageStaffVO;
 import com.enterprise.brain.task.wage.entity.WageGroup;
@@ -43,24 +44,28 @@ public class WageGroupService {
             }
             if (group.getCoefSum() == null) group.setCoefSum(BigDecimal.ZERO);
             if (group.getMemberCount() == null) group.setMemberCount(0);
+            // 新增也归一化空串 → null
+            group.setLeaderNo(blankToNull(group.getLeaderNo()));
+            group.setDefaultProcess(blankToNull(group.getDefaultProcess()));
+            group.setRemark(blankToNull(group.getRemark()));
             groupMapper.insert(group);
         } else {
-            WageGroup old = groupMapper.selectById(group.getId());
-            if (old == null) {
-                throw new BusinessException("小组不存在或已删除");
-            }
             Long dup = groupMapper.selectCount(new LambdaQueryWrapper<WageGroup>()
                     .eq(WageGroup::getGroupName, name)
                     .ne(WageGroup::getId, group.getId()));
             if (dup != null && dup > 0) {
                 throw new BusinessException("小组名称已存在：" + name);
             }
-            old.setGroupName(name);
-            old.setLeaderNo(group.getLeaderNo());
-            old.setDefaultProcess(group.getDefaultProcess());
-            old.setRemark(group.getRemark());
-            groupMapper.updateById(old);
-            group = old;
+            // 用 LambdaUpdateWrapper 显式 .set() 每个字段，绕过 updateById 跳过 null 的行为
+            LambdaUpdateWrapper<WageGroup> uw = new LambdaUpdateWrapper<>();
+            uw.eq(WageGroup::getId, group.getId())
+                    .set(WageGroup::getGroupName, name)
+                    .set(WageGroup::getLeaderNo, blankToNull(group.getLeaderNo()))
+                    .set(WageGroup::getDefaultProcess, blankToNull(group.getDefaultProcess()))
+                    .set(WageGroup::getRemark, blankToNull(group.getRemark()));
+            groupMapper.update(null, uw);
+            // 返回最新数据
+            group = groupMapper.selectById(group.getId());
         }
         recalcRollup(group.getId());
         return group;
@@ -101,5 +106,12 @@ public class WageGroupService {
         group.setMemberCount(members.size());
         group.setCoefSum(sum);
         groupMapper.updateById(group);
+    }
+
+    /** 空白串归一为 null，保留非空白原值 */
+    private static String blankToNull(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        return t.isEmpty() ? null : t;
     }
 }

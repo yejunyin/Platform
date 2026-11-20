@@ -53,9 +53,6 @@
         <el-table-column label="工种" prop="jobType" width="70">
           <template #default="{ row }">{{ row.jobType || '—' }}</template>
         </el-table-column>
-        <el-table-column label="品名" prop="productName" min-width="180" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.productName || '—' }}</template>
-        </el-table-column>
         <el-table-column label="单位" prop="unit" width="60">
           <template #default="{ row }">{{ row.unit || '—' }}</template>
         </el-table-column>

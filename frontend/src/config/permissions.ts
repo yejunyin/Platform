@@ -167,13 +167,39 @@ export const DEFAULT_PERMISSIONS: PermissionMatrix = buildDefaultMatrix()
 /** localStorage 存储键 */
 export const PERMISSION_STORAGE_KEY = 'permission_matrix'
 
-/** 从 localStorage 加载权限矩阵，不存在则写入默认值并返回 */
+/** 从 localStorage 加载权限矩阵，不存在则写入默认值并返回
+ *
+ * 兼容旧版数据：如果 matrix 里存的是旧版大目录 key（如 "wage"、"task"），
+ * 自动展开为新版子目录 key（如 "wage:report"、"task:pending"）。
+ * 这样整个应用里任何地方读 localStorage 都能拿到正确格式。
+ */
 export function loadPermissionMatrix(): PermissionMatrix {
   try {
     const raw = localStorage.getItem(PERMISSION_STORAGE_KEY)
     if (raw) {
-      const parsed = JSON.parse(raw) as PermissionMatrix
-      if (parsed && parsed.admin) return parsed
+      const parsed = JSON.parse(raw) as Record<string, string[]>
+      if (parsed && parsed.admin) {
+        // 遍历所有角色的权限项，将旧版大目录 key（不含":"的）展开为子目录 key
+        const expanded: PermissionMatrix = {}
+        for (const [role, keys] of Object.entries(parsed)) {
+          const set = new Set<SubDomainKey>()
+          for (const k of keys) {
+            if (k.includes(':')) {
+              // 已经是新版子目录格式
+              set.add(k)
+            } else {
+              // 旧版大目录格式 → 展开为该目录下所有子目录
+              for (const s of SUB_DOMAINS) {
+                if (s.domain === k) set.add(s.key)
+              }
+            }
+          }
+          expanded[role as RoleKey] = Array.from(set)
+        }
+        // 兼容升级后写回 localStorage，下次就不用再展开了
+        localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(expanded))
+        return expanded
+      }
     }
   } catch {
     // ignore

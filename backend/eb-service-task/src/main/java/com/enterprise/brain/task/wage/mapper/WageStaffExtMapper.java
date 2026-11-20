@@ -14,6 +14,7 @@ public interface WageStaffExtMapper extends BaseMapper<WageStaffExt> {
 
     /**
      * 员工资料列表：sys_user 左联工资扩展表与小组表；
+     * 只显示角色为 wage_manager（工资管理）或 wage_staff（汇报员）的用户。
      * status 取 sys_user.status（1 在职 / 0 停用离职）。
      */
     @Select("<script>" +
@@ -23,7 +24,7 @@ public interface WageStaffExtMapper extends BaseMapper<WageStaffExt> {
             "FROM sys_user u " +
             "LEFT JOIN wage_staff_ext e ON e.user_id = u.id AND e.deleted = 0 " +
             "LEFT JOIN wage_group g ON g.id = e.group_id AND g.deleted = 0 " +
-            "WHERE u.deleted = 0 " +
+            "WHERE u.deleted = 0 AND u.role IN ('wage_manager', 'wage_staff') " +
             "<if test='groupId != null'> AND e.group_id = #{groupId} </if>" +
             "<if test='status != null'> AND u.status = #{status} </if>" +
             "<if test='keyword != null and keyword != \"\"'>" +

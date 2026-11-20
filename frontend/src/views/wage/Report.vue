@@ -73,21 +73,48 @@
           </div>
 
           <el-table :data="historyRows" v-loading="historyLoading" border stripe class="data-table">
-            <el-table-column label="汇报单编号" prop="billNo" min-width="200">
+            <el-table-column label="汇报单编号" prop="billNo" min-width="180">
               <template #default="{ row }">
                 <span class="bill-no" @click="viewInQuery(row.billNo)">{{ row.billNo }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="计件复核条数" prop="paystatCount" width="140" align="right">
+
+            <el-table-column label="物料编码" min-width="200">
+              <template #default="{ row }">
+                <template v-if="row.materialCodes && row.materialCodes.length > 0">
+                  <div class="mat-names">
+                    <span v-for="(code, i) in row.materialCodes" :key="code" class="mat-name-item">
+                      {{ code }}
+                    </span>
+                  </div>
+                </template>
+                <span v-else class="mat-empty">—</span>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="物料名称" min-width="240">
+              <template #default="{ row }">
+                <template v-if="row.materialNames && row.materialNames.length > 0">
+                  <div class="mat-names">
+                    <span v-for="(name, i) in row.materialNames" :key="i" class="mat-name-item">
+                      {{ name || row.materialCodes?.[i] || '' }}
+                    </span>
+                  </div>
+                </template>
+                <span v-else class="mat-empty">—</span>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="计件复核条数" prop="paystatCount" width="110" align="right">
               <template #default="{ row }">{{ row.paystatCount ?? 0 }}</template>
             </el-table-column>
-            <el-table-column label="操作人" prop="operator" width="120">
+            <el-table-column label="操作人" prop="operator" width="100">
               <template #default="{ row }">{{ row.operator || '—' }}</template>
             </el-table-column>
-            <el-table-column label="报工时间" prop="createTime" width="180">
+            <el-table-column label="报工时间" prop="createTime" width="170">
               <template #default="{ row }">{{ row.createTime || '—' }}</template>
             </el-table-column>
-            <el-table-column label="备注" prop="remark" min-width="260" show-overflow-tooltip>
+            <el-table-column label="备注" prop="remark" min-width="200" show-overflow-tooltip>
               <template #default="{ row }">{{ row.remark || '—' }}</template>
             </el-table-column>
           </el-table>
@@ -339,6 +366,21 @@ function onTabChange(name: string | number) {
   &:hover {
     opacity: 0.8;
   }
+}
+
+.mat-names {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+  color: $text-primary;
+  line-height: 1.5;
+}
+.mat-name-item {
+  display: block;
+}
+.mat-empty {
+  color: $text-secondary;
 }
 
 .pagination {

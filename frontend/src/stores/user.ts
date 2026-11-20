@@ -2,11 +2,13 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
-  RoleKey,
   DomainKey,
+  SubDomainKey,
+  SUB_DOMAINS,
   loadPermissionMatrix,
+  canAccessSubDomain,
   canAccessDomain,
-  resolveDomainByPath,
+  resolveSubDomainByPath,
 } from '@/config/permissions'
 import { authApi, type LoginResponse } from '@/api/auth'
 
@@ -18,7 +20,7 @@ export interface UserInfo {
   email: string | null
   phone: string | null
   deptId: number | null
-  role: RoleKey
+  role: string
 }
 
 const USER_INFO_KEY = 'userInfo'
@@ -43,14 +45,14 @@ export const useUserStore = defineStore('user', () => {
   // 初始化：从 localStorage 恢复，无则为空
   const token = ref<string>(localStorage.getItem(TOKEN_KEY) || '')
   const userInfo = ref<UserInfo>(readLocalUserInfo() ?? { ...GUEST_USER })
-  /** 当前 token 对应的可访问大目录（登录时从后端返回） */
-  const accessibleDomains = ref<string[]>([])
+  /** 当前 token 对应的可访问子目录（登录时从后端返回，如 wage:report, task:pending） */
+  const accessibleSubDomains = ref<SubDomainKey[]>([])
 
   /** 是否已登录（以 token 是否存在为准） */
   const isLoggedIn = computed(() => !!token.value)
 
   /** 当前角色 */
-  const role = computed<RoleKey>(() => userInfo.value.role ?? 'guest')
+  const role = computed<string>(() => userInfo.value.role ?? 'guest')
 
   /** 是否管理员（便捷判断） */
   const isAdmin = computed(() => isLoggedIn.value && role.value === 'admin')
@@ -69,8 +71,28 @@ export const useUserStore = defineStore('user', () => {
   }
 
   /**
+   * 将后端返回的 domains 数组标准化为子目录数组
+   * 后端可能返回旧版 domain key（如 "wage"）或新版 subDomain key（如 "wage:report"）
+   */
+  const normalizeDomains = (raw: string[] | undefined): SubDomainKey[] => {
+    if (!raw || raw.length === 0) return []
+    const result: SubDomainKey[] = []
+    for (const k of raw) {
+      if (k.includes(':')) {
+        result.push(k)
+      } else {
+        // 旧版大目录 → 展开为所有子目录
+        for (const s of SUB_DOMAINS) {
+          if (s.domain === k) result.push(s.key)
+        }
+      }
+    }
+    return [...new Set(result)]
+  }
+
+  /**
    * 登录（调后端 /api/v1/auth/login）
-   * 成功后写入 token / userInfo / accessibleDomains
+   * 成功后写入 token / userInfo / accessibleSubDomains
    */
   const login = async (username: string, password: string): Promise<LoginResponse> => {
     const res = await authApi.login({ username, password })
@@ -90,7 +112,10 @@ export const useUserStore = defineStore('user', () => {
       role: d.userInfo.role,
     }
     setUserInfo(info)
-    accessibleDomains.value = d.accessibleDomains || []
+    // 兼容：后端返回的可能是旧版 domain key 或新版 subDomain key
+    accessibleSubDomains.value = normalizeDomains(
+      (d as any).accessibleSubDomains || (d as any).accessibleDomains
+    )
     return d
   }
 
@@ -110,45 +135,80 @@ export const useUserStore = defineStore('user', () => {
         role: res.data.userInfo.role,
       }
       setUserInfo(info)
-      accessibleDomains.value = res.data.accessibleDomains || []
+      accessibleSubDomains.value = normalizeDomains(
+        (res.data as any).accessibleSubDomains || (res.data as any).accessibleDomains
+      )
     }
   }
 
   /** 登出 —— 先清本地状态再异步调后端，确保路由守卫立刻感知到未登录 */
   const logout = async () => {
-    // 先清本地（同步，立即生效）
     token.value = ''
     userInfo.value = { ...GUEST_USER }
-    accessibleDomains.value = []
+    accessibleSubDomains.value = []
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_INFO_KEY)
-    // 再异步通知后端销毁 token（不阻塞）
     try { await authApi.logout() } catch { /* ignore */ }
   }
 
-  /** 判断当前用户是否可访问指定大目录（优先用后端返回的 accessibleDomains，无则 fallback 到 localStorage 权限矩阵） */
-  const hasDomainAccess = (domain: RoleKey extends never ? never : import('@/config/permissions').DomainKey): boolean => {
+  /**
+   * 判断当前用户是否可访问指定大目录（即拥有该大目录下任意子目录权限）
+   * 用于侧边栏顶级菜单的可见性判断
+   *
+   * 数据源优先级：
+   *   1. localStorage 权限矩阵（权限配置页保存后立即写这里，最及时）
+   *   2. accessibleSubDomains（登录时后端返回的快照，兜底用）
+   */
+  const hasDomainAccess = (domain: DomainKey): boolean => {
     if (!isLoggedIn.value) return false
-    // 优先用后端返回的 accessibleDomains（登录时存的）
-    if (accessibleDomains.value.length > 0) {
-      return accessibleDomains.value.includes(domain)
+    // 优先读 localStorage 权限矩阵（权限配置的单一可信源）
+    try {
+      const matrix = loadPermissionMatrix()
+      if (matrix && matrix[role.value]) {
+        return canAccessDomain(role.value, domain, matrix)
+      }
+    } catch { /* ignore */ }
+    // fallback：登录时后端返回的 accessibleSubDomains
+    if (accessibleSubDomains.value.length > 0) {
+      const prefix = `${domain}:`
+      return accessibleSubDomains.value.some(s => s.startsWith(prefix))
     }
-    // fallback：从 localStorage 权限矩阵查
-    return canAccessDomain(role.value as any, domain as any, loadPermissionMatrix())
+    return false
   }
 
-  /** 判断当前用户是否可访问指定路由 path */
+  /**
+   * 判断当前用户是否可访问指定子目录
+   * 用于侧边栏子菜单、路由守卫的精确权限判断
+   *
+   * 数据源优先级：
+   *   1. localStorage 权限矩阵（权限配置页保存后立即写这里，最及时）
+   *   2. accessibleSubDomains（登录时后端返回的快照，兜底用）
+   */
+  const hasSubDomainAccess = (subDomain: SubDomainKey): boolean => {
+    if (!isLoggedIn.value) return false
+    // 优先读 localStorage 权限矩阵（权限配置的单一可信源）
+    try {
+      const matrix = loadPermissionMatrix()
+      if (matrix && matrix[role.value]) {
+        return canAccessSubDomain(role.value, subDomain, matrix)
+      }
+    } catch { /* ignore */ }
+    // fallback：登录时后端返回的 accessibleSubDomains
+    return accessibleSubDomains.value.includes(subDomain)
+  }
+
+  /** 判断当前用户是否可访问指定路由 path（精确到子目录） */
   const hasPathAccess = (path: string): boolean => {
     if (!isLoggedIn.value) return false
-    const dom = resolveDomainByPath(path)
-    if (!dom) return false
-    return hasDomainAccess(dom)
+    const subDomain = resolveSubDomainByPath(path)
+    if (!subDomain) return false
+    return hasSubDomainAccess(subDomain)
   }
 
   return {
     token,
     userInfo,
-    accessibleDomains,
+    accessibleSubDomains,
     isLoggedIn,
     role,
     isAdmin,
@@ -158,6 +218,7 @@ export const useUserStore = defineStore('user', () => {
     fetchMe,
     logout,
     hasDomainAccess,
+    hasSubDomainAccess,
     hasPathAccess,
   }
 })

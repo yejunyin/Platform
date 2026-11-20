@@ -4,7 +4,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.enterprise.brain.common.result.Result;
 import com.enterprise.brain.task.wage.dto.PageVO;
 import com.enterprise.brain.task.wage.dto.WageReportRowVO;
+import com.enterprise.brain.task.wage.entity.WagePayStat;
 import com.enterprise.brain.task.wage.entity.WageReportDone;
+import com.enterprise.brain.task.wage.mapper.WagePayStatMapper;
 import com.enterprise.brain.task.wage.mapper.WageReportDoneMapper;
 import com.enterprise.brain.task.wage.service.KingdeeWageService;
 import com.enterprise.brain.task.wage.service.WageReportService;
@@ -12,8 +14,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 工资核算-生产汇报单查询 & 一键报工
@@ -29,6 +31,8 @@ public class WageReportController {
     private WageReportService reportService;
     @Resource
     private WageReportDoneMapper reportDoneMapper;
+    @Resource
+    private WagePayStatMapper payStatMapper;
 
     /**
      * 按汇报单编号查询金蝶《生产汇报单》明细
@@ -52,7 +56,7 @@ public class WageReportController {
     }
 
     /**
-     * 历史报工记录分页查询
+     * 历史报工记录分页查询（附带物料编码/名称聚合信息）
      */
     @GetMapping("/history")
     public Result<PageVO<WageReportDone>> history(@RequestParam(required = false) String keyword,
@@ -64,6 +68,44 @@ public class WageReportController {
             wrapper.like(WageReportDone::getBillNo, keyword.trim());
         }
         List<WageReportDone> all = reportDoneMapper.selectList(wrapper);
-        return Result.success(PageVO.of(all, pageNum, pageSize));
+
+        // 分页切片（PageVO.of 内部已处理，但我们需要先聚合物料，所以手动分页）
+        PageVO<WageReportDone> page = PageVO.of(all, pageNum, pageSize);
+
+        // 批量查物料信息：taskNo IN (billNo1, billNo2, ...)
+        List<String> billNos = page.getList().stream()
+                .map(WageReportDone::getBillNo)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        if (!billNos.isEmpty()) {
+            LambdaQueryWrapper<WagePayStat> psWrapper = new LambdaQueryWrapper<WagePayStat>()
+                    .in(WagePayStat::getTaskNo, billNos)
+                    .select(WagePayStat::getTaskNo, WagePayStat::getMaterialCode, WagePayStat::getSubMaterialName);
+            List<WagePayStat> stats = payStatMapper.selectList(psWrapper);
+
+            // 按 taskNo 分组 → 去重收集 materialCode / subMaterialName（保持首次出现顺序）
+            Map<String, List<WagePayStat>> byBillNo = stats.stream()
+                    .collect(Collectors.groupingBy(WagePayStat::getTaskNo));
+
+            for (WageReportDone done : page.getList()) {
+                List<WagePayStat> related = byBillNo.get(done.getBillNo());
+                if (related == null || related.isEmpty()) continue;
+
+                // 保持 code 与 name 一一对应：按 code 去重
+                Map<String, String> codeToName = new LinkedHashMap<>();
+                for (WagePayStat ps : related) {
+                    String code = ps.getMaterialCode();
+                    if (code != null && !code.isBlank() && !codeToName.containsKey(code)) {
+                        codeToName.put(code, ps.getSubMaterialName());
+                    }
+                }
+                done.setMaterialCodes(new ArrayList<>(codeToName.keySet()));
+                done.setMaterialNames(new ArrayList<>(codeToName.values()));
+            }
+        }
+
+        return Result.success(page);
     }
 }

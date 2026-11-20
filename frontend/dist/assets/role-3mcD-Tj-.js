@@ -1,0 +1,1 @@
+import{a as r}from"./index-Bj5wq7BA.js";const o={list(){return r.get("/system/roles")},create(e){return r.post("/system/roles",e)},update(e,t){return r.put(`/system/roles/${e}`,t)},remove(e){return r.delete(`/system/roles/${e}`)}};export{o as r};

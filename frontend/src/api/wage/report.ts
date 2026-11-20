@@ -27,6 +27,10 @@ export interface ReportHistoryItem {
   remark?: string
   operator?: string
   createTime?: string
+  /** 物料编码列表（后端聚合带出） */
+  materialCodes?: string[]
+  /** 物料名称列表（与 materialCodes 一一对应） */
+  materialNames?: string[]
 }
 
 /** 分页结果 */

@@ -161,6 +161,8 @@ interface MenuNode {
   icon?: string
   hidden?: boolean
   domain?: string
+  /** 子目录权限 key，如 wage:report（子菜单才有） */
+  subDomainKey?: string
   children?: MenuNode[]
 }
 
@@ -203,6 +205,8 @@ const buildMenuTree = (): MenuNode[] => {
             icon: c.meta?.icon as string | undefined,
             hidden: c.meta?.hidden as boolean | undefined,
             domain: c.meta?.domain as string | undefined,
+            // 推导子目录权限 key，如 wage:report
+            subDomainKey: `${child.path}:${c.path}`,
           }))
       }
       return node
@@ -218,10 +222,15 @@ const visibleTopMenus = computed<MenuNode[]>(() => {
   })
 })
 
-/** 子菜单：过滤隐藏 + 按权限（子菜单 domain 与父一致） */
+/** 子菜单：按子目录权限过滤 + 过滤隐藏 */
 const filterChildren = (children?: MenuNode[]): MenuNode[] => {
   if (!children) return []
-  return children.filter(c => !c.hidden)
+  return children.filter(c => {
+    if (c.hidden) return false
+    // 按子目录权限过滤（如 wage:report）
+    if (c.subDomainKey && !userStore.hasSubDomainAccess(c.subDomainKey)) return false
+    return true
+  })
 }
 
 const activeMenu = computed(() => route.path)

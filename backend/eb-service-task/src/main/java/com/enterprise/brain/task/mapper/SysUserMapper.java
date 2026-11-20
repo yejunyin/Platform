@@ -16,10 +16,11 @@ import java.util.List;
 public interface SysUserMapper extends BaseMapper<SysUser> {
 
     /**
-     * 在职质检人员列表（deleted=0），支持按工号/姓名模糊检索
+     * 在职质检人员列表（deleted=0 且 role=qc_inspector），支持按工号/姓名模糊检索
      */
     @Select("<script>" +
-            "SELECT id, username, real_name, dingdingid AS dingdingId FROM sys_user WHERE deleted = 0 " +
+            "SELECT id, username, real_name, dingdingid AS dingdingId FROM sys_user " +
+            "WHERE deleted = 0 AND role = 'qc_inspector' " +
             "<if test=\"keyword != null and keyword != ''\">" +
             "  AND (username LIKE '%' + #{keyword} + '%' OR real_name LIKE '%' + #{keyword} + '%') " +
             "</if>" +

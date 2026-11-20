@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router'
 import NProgress from 'nprogress'
 import { useUserStore } from '@/stores/user'
-import { resolveDomainByPath } from '@/config/permissions'
+import { resolveSubDomainByPath } from '@/config/permissions'
 
 NProgress.configure({ showSpinner: false })
 
@@ -240,9 +240,9 @@ router.beforeEach((to, _from, next) => {
     return
   }
 
-  // 3. 已登录但无权限访问该大目录 → 跳转 /403
-  const domain = resolveDomainByPath(to.path)
-  if (domain && !userStore.hasDomainAccess(domain)) {
+  // 3. 已登录但无权限访问该子目录 → 跳转 /403
+  const subDomain = resolveSubDomainByPath(to.path)
+  if (subDomain && !userStore.hasSubDomainAccess(subDomain)) {
     next({ path: '/403' })
     return
   }

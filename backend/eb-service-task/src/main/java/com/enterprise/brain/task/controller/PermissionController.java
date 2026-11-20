@@ -15,7 +15,13 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * 角色-大目录权限配置接口
+ * 角色-权限配置接口
+ * <p>
+ * domain_key 字段同时兼容：
+ *   - 旧版大目录（dashboard/task/qms/wage/system）
+ *   - 新版子目录（wage:report、task:pending、system:permissions 等）
+ * 前端保存时写入子目录 key；查询时自动将旧版大目录展开。
+ * </p>
  */
 @RestController
 @RequestMapping("/api/v1/system/permissions")
