@@ -197,6 +197,9 @@ onMounted(() => {
   // 支持从「工资管理-查看明细」带参跳入
   if (route.query.month) query.month = String(route.query.month)
   if (route.query.staffNo) query.keyword = String(route.query.staffNo)
+  if (route.query.reviewStatus === 'reviewed' || route.query.reviewStatus === 'unreviewed') {
+    query.reviewStatus = route.query.reviewStatus
+  }
   loadGroups()
   load()
 })

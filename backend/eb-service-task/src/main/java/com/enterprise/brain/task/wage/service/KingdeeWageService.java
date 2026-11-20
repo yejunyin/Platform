@@ -4,10 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.enterprise.brain.task.service.KingdeeService;
 import com.enterprise.brain.task.wage.dto.WageMoRowVO;
 import com.enterprise.brain.task.wage.dto.WagePpbomRowVO;
+import com.enterprise.brain.task.wage.dto.WageReportRowVO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -199,6 +201,61 @@ public class KingdeeWageService {
             }
         }
         log.info("[工资核算-金蝶] PRD_MO.queryByBillNos 输入 {} 个单号，返回 {} 条订单", moBillNos.size(), result.size());
+        return result;
+    }
+
+    /**
+     * 按汇报单编号查询金蝶《生产汇报单》(PRD_MORPT) 明细
+     * <p>金蝶 K3 Cloud 生产汇报单 FormId 为 PRD_MORPT，
+     * ExecuteBillQuery 同时返回表头和分录字段，表头字段在每行重复出现，分录字段每个分录一行。</p>
+     *
+     * @param reportBillNo 汇报单编号（精确匹配 FBillNo）
+     * @return 汇报单明细行（每行一条分录）
+     */
+    public List<WageReportRowVO> queryReportByBillNo(String reportBillNo) {
+        if (reportBillNo == null || reportBillNo.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        String billNo = reportBillNo.trim().replace("'", "''");
+        String filter = "FBillNo = '" + billNo + "'";
+
+        // PRD_MORPT 字段
+        // 0 FBillNo | 1 FDate | 2 FDocumentStatus | 3 FPrdOrgId.FName
+        // 4 FMoBillNo | 5 FMaterialId.FNumber | 6 FMaterialName
+        // 7 FSpecification | 8 FUnitID.FName | 9 FFinishQty | 10 FWorkshipId.fname
+        String fieldKeys = "FBillNo,FDate,FDocumentStatus,FPrdOrgId.FName,"
+                + "FMoBillNo,FMaterialId.FNumber,FMaterialName,FSpecification,FUnitID.FName,FFinishQty,FWorkshipId.fname";
+
+        log.info("[工资核算-金蝶] queryReportByBillNo billNo={}", reportBillNo);
+
+        List<JsonNode> rows;
+        try {
+            rows = kingdeeService.executeBillQuery("PRD_MORPT", fieldKeys, filter, "", 500);
+        } catch (Exception e) {
+            log.warn("[工资核算-金蝶] 查询 PRD_MORPT 失败: {}", e.getMessage());
+            return new ArrayList<>();
+        }
+
+        List<WageReportRowVO> result = new ArrayList<>();
+        for (JsonNode row : rows) {
+            if (!row.isArray() || row.size() < 7) continue;
+            WageReportRowVO vo = new WageReportRowVO();
+            vo.setReportBillNo(kingdeeService.textOf(row.get(0)));
+            vo.setReportDate(kingdeeService.textOf(row.get(1)));
+            vo.setDocStatus(kingdeeService.textOf(row.get(2)));
+            vo.setOrgName(kingdeeService.textOf(row.get(3)));
+            vo.setMoBillNo(kingdeeService.textOf(row.get(4)));
+            vo.setMaterialCode(kingdeeService.textOf(row.get(5)));
+            vo.setMaterialName(kingdeeService.textOf(row.get(6)));
+            vo.setModel(row.size() > 7 ? kingdeeService.textOf(row.get(7)) : null);
+            vo.setUnitName(row.size() > 8 ? kingdeeService.textOf(row.get(8)) : null);
+            BigDecimal qty = row.size() > 9 ? kingdeeService.decimalOf(row.get(9)) : null;
+            vo.setReportQty(qty != null ? qty : BigDecimal.ZERO);
+            vo.setWorkshop(row.size() > 10 ? kingdeeService.textOf(row.get(10)) : null);
+            result.add(vo);
+        }
+        log.info("[工资核算-金蝶] PRD_MORPT.queryByBillNo billNo={} 返回 {} 条分录", reportBillNo, result.size());
         return result;
     }
 }

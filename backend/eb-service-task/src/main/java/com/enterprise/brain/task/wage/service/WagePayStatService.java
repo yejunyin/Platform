@@ -140,7 +140,7 @@ public class WagePayStatService {
             List<ItemCalc> calcs = new ArrayList<>();
             StringBuilder noPriceProcs = new StringBuilder();
             for (WageMaterial m : items) {
-                WagePrice price = priceService.matchPrice(m.getProcessName());
+                WagePrice price = priceService.matchPrice(m.getMaterialCode(), m.getProcessName());
                 BigDecimal subPrice = price == null ? BigDecimal.ZERO
                         : price.getUnitPrice().setScale(4, RoundingMode.HALF_UP);
                 BigDecimal subQty = m.getQty() == null ? BigDecimal.ZERO : m.getQty();

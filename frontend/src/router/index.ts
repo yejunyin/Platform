@@ -121,20 +121,14 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'wage',
         name: 'WageLayout',
-        redirect: '/wage/materials',
+        redirect: '/wage/report',
         meta: { title: '工资核算', icon: 'Money', domain: 'wage' },
         children: [
           {
-            path: 'materials',
-            name: 'WageMaterials',
-            component: () => import('@/views/wage/Materials.vue'),
-            meta: { title: '用料清单查询', icon: 'Box', domain: 'wage' },
-          },
-          {
-            path: 'orders',
-            name: 'WageOrders',
-            component: () => import('@/views/wage/Orders.vue'),
-            meta: { title: '生产任务单', icon: 'Tickets', domain: 'wage' },
+            path: 'report',
+            name: 'WageReport',
+            component: () => import('@/views/wage/Report.vue'),
+            meta: { title: '生产汇报单查询', icon: 'Tickets', domain: 'wage' },
           },
           {
             path: 'paystat',

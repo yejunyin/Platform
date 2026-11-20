@@ -42,9 +42,13 @@
             <el-input v-model="form.leaderNo" placeholder="组长工号（可空）" />
           </el-form-item>
           <el-form-item label="默认工序">
-            <el-select v-model="form.defaultProcess" placeholder="选择默认工序" clearable class="full">
-              <el-option label="丝印" value="丝印" />
-              <el-option label="移印" value="移印" />
+            <el-select v-model="form.defaultProcess" placeholder="选择默认工序" filterable clearable class="full">
+              <el-option
+                v-for="p in processList"
+                :key="p.id"
+                :label="p.processName"
+                :value="p.processName"
+              />
             </el-select>
           </el-form-item>
           <el-form-item label="备注">
@@ -64,13 +68,24 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listGroups, saveGroup, deleteGroup } from '@/api/wage/groups'
-import type { WageGroup } from '@/api/wage/types'
+import { listProcess } from '@/api/wage/process'
+import type { WageGroup, WageProcess } from '@/api/wage/types'
 
-onMounted(load)
+onMounted(() => { load(); loadProcessOptions() })
 
 const loading = ref(false)
 const saving = ref(false)
 const groups = ref<WageGroup[]>([])
+const processList = ref<WageProcess[]>([])
+
+async function loadProcessOptions() {
+  try {
+    const { data } = await listProcess()
+    processList.value = data || []
+  } catch {
+    /* 静默失败，下拉显示为空 */
+  }
+}
 const dialog = reactive({ visible: false, isEdit: false, id: '' as string })
 const form = reactive({
   groupName: '',

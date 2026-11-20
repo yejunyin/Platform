@@ -1,43 +1,550 @@
-2026-11-17 10:22:56.420 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
-2026-11-17 10:22:56.546 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 55108 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
-2026-11-17 10:22:56.548 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
-2026-11-17 10:22:58.582 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=1e0b8052-fd41-3347-ac41-7d62a8000612
-2026-11-17 10:23:00.024 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
-2026-11-17 10:23:00.058 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
-2026-11-17 10:23:00.063 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
-2026-11-17 10:23:00.065 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
-2026-11-17 10:23:00.132 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
-2026-11-17 10:23:00.133 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 3472 ms
-2026-11-17 10:23:00.390 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
-2026-11-17 10:23:00.932 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
-2026-11-17 10:23:03.097 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
-2026-11-17 10:23:03.108 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
-2026-11-17 10:23:04.166 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
-2026-11-17 10:23:04.438 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
-2026-11-17 10:23:04.451 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 9.611 seconds (process running for 10.103)
-2026-11-17 10:23:08.211 [http-nio-0.0.0.0-8081-exec-1] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
-2026-11-17 10:23:08.212 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
-2026-11-17 10:23:08.337 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 124 ms
-2026-11-17 10:23:15.736 [http-nio-0.0.0.0-8081-exec-6] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录响应: {"Message":"用户密码在890天后到期，需要现在修改密码？","MessageCode":"CheckPasswordPolicy","LoginResultType":1,"Context":{"UserLocale":"zh-CN","LogLocale":"zh-CN","DBid":"692fb7433ff3c1","DatabaseType":3,"SessionId":"3me1wli5ek0k1xqgxrfyuza4","UseLanguages":[{"LocaleId":2052,"LocaleName":"中文(简体)","Alias":"CN","LicenseType":0}],"UserId":2090549,"UserName":"叶军营","CustomName":"华丽电器制造有限公司","DisplayVersion":"9.0.434.12","DataCenterName":"华丽电器制造有限公司","UserToken":"9577ba81-d730-4eee-9475-b95eb710300d","CurrentOrganizatio...(truncated)
-2026-11-17 10:23:15.742 [http-nio-0.0.0.0-8081-exec-6] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录成功 kdservice-sessionid=25187be4-adfb-4ce0-a6ff-6fb4e0f7a7f3 ASP.NET_SessionId=3me1wli5ek0k1xqgxrfyuza4
-2026-11-17 10:23:15.772 [http-nio-0.0.0.0-8081-exec-6] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MO) 响应: [["WORK26091439639A","2026-09-26T00:00:00","2026-11-05T00:00:00",0.0,201.0000000000,"4","1060016019","IW2003 950Nm锂电冲击扳手整机（塑盒装）英规TC05  两电一充-Taskstar","102",1054981]]
-2026-11-17 10:23:15.841 [http-nio-0.0.0.0-8081-exec-5] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MO) 响应: [["WORK26091439639A","2026-09-26T00:00:00","2026-11-05T00:00:00",0.0,201.0000000000,"4","1060016019","IW2003 950Nm锂电冲击扳手整机（塑盒装）英规TC05  两电一充-Taskstar","102",1054981]]
-2026-11-17 10:23:16.028 [http-nio-0.0.0.0-8081-exec-5] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_PPBOM) 响应: [[1059595,"PPBOM00949491","WORK26091439639A","8020042001","梅花盘头平端自攻螺丝ST3.5×16（镀黑镍）","DD2402",2412.0000000000,"zhi1","只",2412.0000000000," "],[1059595,"PPBOM00949491","WORK26091439639A","6290046001","DD2402 档位调节盖板-黑色","DD2402",201.0000000000,"zhi1","只",201.0000000000," "],[1059595,"PPBOM00949491","WORK26091439639A","8000025002","十字盘头螺丝M4×10 （发黑）","1003、30255、8265、31255、8265B、8266、8268、8269、1059、1069",201.0000000000,"zhi1","只",201.0000000000," "],[1059595,"PPBOM00949491","WORK26091439639A","602107...(truncated)
-2026-11-17 10:23:16.165 [http-nio-0.0.0.0-8081-exec-5] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(STK_Inventory) 响应: [["6420025001","102","20250902","","005.018","LB按单存储仓",103691,0.0],["9360017001","102","20251202","","005.007","LB装配现场仓",0,0.0],["5620043001","102","20251014","","005.004","LB电机仓库",106189,0.0],["8000025002","102","20250925","","005.018","LB按单存储仓",104243,0.0],["5580007004","102","251126-008-0195","","005.018","LB按单存储仓",104571,0.0],["9180010001","102","20251202","","005.013","LB收料仓库",0,0.0],["9180010001","102","20251202","","005.013","LB收料仓库",0,0.0],["4880034004","102","251202-008-0214","XSDD25117...(truncated)
-2026-11-17 12:19:06.673 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
-2026-11-17 12:19:06.854 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 36448 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
-2026-11-17 12:19:06.856 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
-2026-11-17 12:19:09.287 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=1e0b8052-fd41-3347-ac41-7d62a8000612
-2026-11-17 12:19:10.945 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
-2026-11-17 12:19:10.968 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
-2026-11-17 12:19:10.971 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
-2026-11-17 12:19:10.972 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
-2026-11-17 12:19:11.071 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
-2026-11-17 12:19:11.072 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 4079 ms
-2026-11-17 12:19:11.466 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
-2026-11-17 12:19:12.267 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
-2026-11-17 12:19:16.517 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
-2026-11-17 12:19:16.607 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
-2026-11-17 12:19:18.078 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
-2026-11-17 12:19:18.501 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
-2026-11-17 12:19:18.518 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 13.616 seconds (process running for 14.367)
+2026-11-20 08:03:01.931 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-20 08:03:02.056 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 32708 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-20 08:03:02.059 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-20 08:03:03.774 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-20 08:03:03.778 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-20 08:03:03.835 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 35 ms. Found 0 Redis repository interfaces.
+2026-11-20 08:03:04.110 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=092d749d-ab1a-3ddb-b806-43f3b4d18556
+2026-11-20 08:03:05.500 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-20 08:03:05.519 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 08:03:05.522 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-20 08:03:05.523 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-20 08:03:05.598 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-20 08:03:05.599 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 3403 ms
+2026-11-20 08:03:05.893 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-20 08:03:06.604 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-20 08:03:08.829 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 08:03:08.841 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-20 08:03:09.897 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-20 08:03:10.190 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-20 08:03:10.205 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 9.838 seconds (process running for 10.314)
+2026-11-20 08:04:02.968 [http-nio-0.0.0.0-8081-exec-1] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-20 08:04:02.969 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-11-20 08:04:03.080 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 110 ms
+2026-11-20 08:06:30.316 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140142
+2026-11-20 08:06:30.574 [http-nio-0.0.0.0-8081-exec-8] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录响应: {"Message":"用户密码在887天后到期，需要现在修改密码？","MessageCode":"CheckPasswordPolicy","LoginResultType":1,"Context":{"UserLocale":"zh-CN","LogLocale":"zh-CN","DBid":"692fb7433ff3c1","DatabaseType":3,"SessionId":"ytlecmatmrgfptja1pgmwenb","UseLanguages":[{"LocaleId":2052,"LocaleName":"中文(简体)","Alias":"CN","LicenseType":0}],"UserId":2090549,"UserName":"叶军营","CustomName":"华丽电器制造有限公司","DisplayVersion":"9.0.434.12","DataCenterName":"华丽电器制造有限公司","UserToken":"a5183614-4ce5-44f9-ab9d-20ea3def97b2","CurrentOrganizatio...(truncated)
+2026-11-20 08:06:30.581 [http-nio-0.0.0.0-8081-exec-8] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录成功 kdservice-sessionid=d3413772-951a-47a3-bcbe-65dcb30b8654 ASP.NET_SessionId=ytlecmatmrgfptja1pgmwenb
+2026-11-20 08:06:30.617 [http-nio-0.0.0.0-8081-exec-8] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101449161A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",540.0000000000,"金工车间"],["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26111468031A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",1000.0000000000,"金工车间"]]
+2026-11-20 08:06:30.622 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140142 返回 2 条分录
+2026-11-20 08:07:22.568 [http-nio-0.0.0.0-8081-exec-9] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140142
+2026-11-20 08:07:22.600 [http-nio-0.0.0.0-8081-exec-9] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101449161A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",540.0000000000,"金工车间"],["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26111468031A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",1000.0000000000,"金工车间"]]
+2026-11-20 08:07:22.600 [http-nio-0.0.0.0-8081-exec-9] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140142 返回 2 条分录
+2026-11-20 08:07:22.601 [http-nio-0.0.0.0-8081-exec-9] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] 汇报单 RBNO2611140142 明细 2 条: materialCode+qty+workshop
+2026-11-20 08:07:22.663 [http-nio-0.0.0.0-8081-exec-9] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] [OK] 工序=丝印01 小组=丝印一组(2111683563349958657) 成员=2人 groupAmount=77.00 生成=4行
+2026-11-20 08:07:22.703 [http-nio-0.0.0.0-8081-exec-9] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] 汇报单 RBNO2611140142 完成：生成 4 条 paystat
+2026-11-20 08:08:25.815 [http-nio-0.0.0.0-8081-exec-5] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140142
+2026-11-20 08:08:25.828 [http-nio-0.0.0.0-8081-exec-5] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101449161A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",540.0000000000,"金工车间"],["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26111468031A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",1000.0000000000,"金工车间"]]
+2026-11-20 08:08:25.828 [http-nio-0.0.0.0-8081-exec-5] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140142 返回 2 条分录
+2026-11-20 08:11:46.461 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140142
+2026-11-20 08:11:46.476 [http-nio-0.0.0.0-8081-exec-8] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101449161A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",540.0000000000,"金工车间"],["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26111468031A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",1000.0000000000,"金工车间"]]
+2026-11-20 08:11:46.476 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140142 返回 2 条分录
+2026-11-20 08:11:46.477 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] 汇报单 RBNO2611140142 明细 2 条: materialCode+qty+workshop
+2026-11-20 08:11:46.583 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] [OK] 工序=丝印01 小组=丝印一组(2111683563349958657) 成员=2人 groupAmount=77.00 生成=4行
+2026-11-20 08:11:46.613 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] 汇报单 RBNO2611140142 完成：生成 4 条 paystat
+2026-11-20 08:17:58.002 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-20 08:17:58.111 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 54440 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-20 08:17:58.114 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-20 08:17:59.568 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-20 08:17:59.571 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-20 08:17:59.602 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 18 ms. Found 0 Redis repository interfaces.
+2026-11-20 08:17:59.886 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=4252d95e-2198-3941-9e25-78253d50fce7
+2026-11-20 08:18:01.189 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-20 08:18:01.205 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 08:18:01.207 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-20 08:18:01.208 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-20 08:18:01.281 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-20 08:18:01.282 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 3068 ms
+2026-11-20 08:18:01.571 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-20 08:18:02.305 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-20 08:18:04.256 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 08:18:04.271 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-20 08:18:05.335 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-20 08:18:05.630 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-20 08:18:05.644 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 9.312 seconds (process running for 9.841)
+2026-11-20 08:18:30.705 [http-nio-0.0.0.0-8081-exec-1] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-20 08:18:30.706 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-11-20 08:18:30.811 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 105 ms
+2026-11-20 08:26:24.014 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-20 08:26:24.179 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 39112 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-20 08:26:24.180 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-20 08:26:25.888 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-20 08:26:25.891 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-20 08:26:25.936 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 28 ms. Found 0 Redis repository interfaces.
+2026-11-20 08:26:26.246 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=4252d95e-2198-3941-9e25-78253d50fce7
+2026-11-20 08:26:27.714 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-20 08:26:27.727 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 08:26:27.729 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-20 08:26:27.730 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-20 08:26:27.781 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-20 08:26:27.782 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 3483 ms
+2026-11-20 08:26:28.067 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-20 08:26:28.616 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-20 08:26:31.030 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 08:26:31.046 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-20 08:26:32.119 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-20 08:26:32.457 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-20 08:26:32.472 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 10.032 seconds (process running for 10.537)
+2026-11-20 08:28:09.110 [http-nio-0.0.0.0-8081-exec-1] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-20 08:28:09.111 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-11-20 08:28:09.248 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 137 ms
+2026-11-20 08:29:25.642 [http-nio-0.0.0.0-8081-exec-9] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140142
+2026-11-20 08:29:25.910 [http-nio-0.0.0.0-8081-exec-9] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录响应: {"Message":"用户密码在887天后到期，需要现在修改密码？","MessageCode":"CheckPasswordPolicy","LoginResultType":1,"Context":{"UserLocale":"zh-CN","LogLocale":"zh-CN","DBid":"692fb7433ff3c1","DatabaseType":3,"SessionId":"e2hlq2efldub5q1hsuzfbde5","UseLanguages":[{"LocaleId":2052,"LocaleName":"中文(简体)","Alias":"CN","LicenseType":0}],"UserId":2090549,"UserName":"叶军营","CustomName":"华丽电器制造有限公司","DisplayVersion":"9.0.434.12","DataCenterName":"华丽电器制造有限公司","UserToken":"ecd76aa4-630c-4a23-87f2-cfa70c32e205","CurrentOrganizatio...(truncated)
+2026-11-20 08:29:25.914 [http-nio-0.0.0.0-8081-exec-9] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录成功 kdservice-sessionid=bf3c61b5-44b7-4990-a70c-1630e34d072a ASP.NET_SessionId=e2hlq2efldub5q1hsuzfbde5
+2026-11-20 08:29:25.926 [http-nio-0.0.0.0-8081-exec-9] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101449161A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",540.0000000000,"金工车间"],["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26111468031A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",1000.0000000000,"金工车间"]]
+2026-11-20 08:29:25.929 [http-nio-0.0.0.0-8081-exec-9] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140142 返回 2 条分录
+2026-11-20 08:29:40.154 [http-nio-0.0.0.0-8081-exec-10] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140142
+2026-11-20 08:29:40.182 [http-nio-0.0.0.0-8081-exec-10] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101449161A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",540.0000000000,"金工车间"],["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26111468031A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",1000.0000000000,"金工车间"]]
+2026-11-20 08:29:40.183 [http-nio-0.0.0.0-8081-exec-10] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140142 返回 2 条分录
+2026-11-20 08:29:40.183 [http-nio-0.0.0.0-8081-exec-10] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] 汇报单 RBNO2611140142 明细 2 条: materialCode+qty+workshop
+2026-11-20 08:29:40.240 [http-nio-0.0.0.0-8081-exec-10] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] [OK] 工序=丝印01 小组=丝印一组(2111683563349958657) 成员=2人 groupAmount=77.00 生成=4行
+2026-11-20 08:29:40.389 [http-nio-0.0.0.0-8081-exec-10] WARN  c.e.brain.common.exception.GlobalExceptionHandler - 运行时异常 | /api/v1/wage/report/do | 原因: 
+### Error updating database.  Cause: com.microsoft.sqlserver.jdbc.SQLServerException: 当 IDENTITY_INSERT 设置为 OFF 时，不能为表 'wage_report_done' 中的标识列插入显式值。
+### The error may exist in com/enterprise/brain/task/wage/mapper/WageReportDoneMapper.java (best guess)
+### The error may involve com.enterprise.brain.task.wage.mapper.WageReportDoneMapper.insert-Inline
+### The error occurred while setting parameters
+### SQL: INSERT INTO wage_report_done  ( id, bill_no, paystat_count, remark, operator )  VALUES (  ?, ?, ?, ?, ?  )
+### Cause: com.microsoft.sqlserver.jdbc.SQLServerException: 当 IDENTITY_INSERT 设置为 OFF 时，不能为表 'wage_report_done' 中的标识列插入显式值。
+; 当 IDENTITY_INSERT 设置为 OFF 时，不能为表 'wage_report_done' 中的标识列插入显式值。
+2026-11-20 08:34:30.709 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-20 08:34:30.840 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 19968 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-20 08:34:30.843 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-20 08:34:32.310 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-20 08:34:32.312 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-20 08:34:32.351 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 20 ms. Found 0 Redis repository interfaces.
+2026-11-20 08:34:32.606 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=4252d95e-2198-3941-9e25-78253d50fce7
+2026-11-20 08:34:33.864 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-20 08:34:33.878 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 08:34:33.880 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-20 08:34:33.881 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-20 08:34:33.940 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-20 08:34:33.941 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 2999 ms
+2026-11-20 08:34:34.372 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-20 08:34:34.832 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-20 08:34:36.744 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 08:34:36.762 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-20 08:34:37.836 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-20 08:34:38.110 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-20 08:34:38.136 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 9.013 seconds (process running for 9.527)
+2026-11-20 08:36:28.915 [http-nio-0.0.0.0-8081-exec-1] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-20 08:36:28.916 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-11-20 08:36:29.033 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 117 ms
+2026-11-20 08:40:55.800 [http-nio-0.0.0.0-8081-exec-10] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140142
+2026-11-20 08:40:56.187 [http-nio-0.0.0.0-8081-exec-10] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录响应: {"Message":"用户密码在887天后到期，需要现在修改密码？","MessageCode":"CheckPasswordPolicy","LoginResultType":1,"Context":{"UserLocale":"zh-CN","LogLocale":"zh-CN","DBid":"692fb7433ff3c1","DatabaseType":3,"SessionId":"okrs3bm4hy0xgffgkki32v2g","UseLanguages":[{"LocaleId":2052,"LocaleName":"中文(简体)","Alias":"CN","LicenseType":0}],"UserId":2090549,"UserName":"叶军营","CustomName":"华丽电器制造有限公司","DisplayVersion":"9.0.434.12","DataCenterName":"华丽电器制造有限公司","UserToken":"efde6c32-2f6e-4484-84da-06a3d7df68f7","CurrentOrganizatio...(truncated)
+2026-11-20 08:40:56.194 [http-nio-0.0.0.0-8081-exec-10] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录成功 kdservice-sessionid=b32d36df-a3ac-4ed8-9b71-279f91782aab ASP.NET_SessionId=okrs3bm4hy0xgffgkki32v2g
+2026-11-20 08:40:56.216 [http-nio-0.0.0.0-8081-exec-10] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101449161A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",540.0000000000,"金工车间"],["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26111468031A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",1000.0000000000,"金工车间"]]
+2026-11-20 08:40:56.218 [http-nio-0.0.0.0-8081-exec-10] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140142 返回 2 条分录
+2026-11-20 08:40:58.980 [http-nio-0.0.0.0-8081-exec-6] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140142
+2026-11-20 08:40:58.994 [http-nio-0.0.0.0-8081-exec-6] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101449161A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",540.0000000000,"金工车间"],["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26111468031A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",1000.0000000000,"金工车间"]]
+2026-11-20 08:40:58.995 [http-nio-0.0.0.0-8081-exec-6] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140142 返回 2 条分录
+2026-11-20 08:40:58.995 [http-nio-0.0.0.0-8081-exec-6] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] 汇报单 RBNO2611140142 明细 2 条: materialCode+qty+workshop
+2026-11-20 08:40:59.049 [http-nio-0.0.0.0-8081-exec-6] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] [OK] 工序=丝印01 小组=丝印一组(2111683563349958657) 成员=2人 groupAmount=77.00 生成=4行
+2026-11-20 08:40:59.083 [http-nio-0.0.0.0-8081-exec-6] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] 汇报单 RBNO2611140142 完成：生成 4 条 paystat
+2026-11-20 08:41:02.744 [http-nio-0.0.0.0-8081-exec-1] WARN  c.e.brain.common.exception.GlobalExceptionHandler - 业务异常 | /api/v1/wage/report/do | 原因: 汇报单 RBNO2611140142 已报工，请勿重复提交
+2026-11-20 08:58:11.821 [SpringApplicationShutdownHook] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closing ...
+2026-11-20 08:58:11.824 [SpringApplicationShutdownHook] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closed
+2026-11-20 08:58:16.083 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-20 08:58:16.225 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 20192 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-20 08:58:16.227 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-20 08:58:17.969 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-20 08:58:17.972 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-20 08:58:18.016 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 28 ms. Found 0 Redis repository interfaces.
+2026-11-20 08:58:18.282 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=4252d95e-2198-3941-9e25-78253d50fce7
+2026-11-20 08:58:19.658 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-20 08:58:19.674 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 08:58:19.677 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-20 08:58:19.678 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-20 08:58:19.733 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-20 08:58:19.733 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 3369 ms
+2026-11-20 08:58:20.004 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-20 08:58:20.542 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-20 08:58:22.443 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 08:58:22.455 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-20 08:58:23.517 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-20 08:58:23.826 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-20 08:58:23.848 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 9.321 seconds (process running for 9.82)
+2026-11-20 08:58:31.131 [http-nio-0.0.0.0-8081-exec-1] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-20 08:58:31.131 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-11-20 08:58:31.243 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 111 ms
+2026-11-20 08:58:36.433 [http-nio-0.0.0.0-8081-exec-5] ERROR c.e.brain.common.exception.GlobalExceptionHandler - 系统异常 | /api/v1/wage/report/history | 堆栈信息: 
+org.springframework.web.servlet.resource.NoResourceFoundException: No static resource api/v1/wage/report/history.
+	at org.springframework.web.servlet.resource.ResourceHttpRequestHandler.handleRequest(ResourceHttpRequestHandler.java:585)
+	at org.springframework.web.servlet.mvc.HttpRequestHandlerAdapter.handle(HttpRequestHandlerAdapter.java:52)
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1089)
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:979)
+	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1014)
+	at org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:903)
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:564)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:658)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:206)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:51)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:175)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:175)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:175)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.springframework.web.filter.ServerHttpObservationFilter.doFilterInternal(ServerHttpObservationFilter.java:109)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:175)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:201)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:175)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:167)
+	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:90)
+	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:482)
+	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115)
+	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:93)
+	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:74)
+	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:344)
+	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:391)
+	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:63)
+	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:896)
+	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:1736)
+	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:52)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1191)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:659)
+	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:63)
+	at java.base/java.lang.Thread.run(Thread.java:842)
+2026-11-20 08:58:51.018 [http-nio-0.0.0.0-8081-exec-7] ERROR c.e.brain.common.exception.GlobalExceptionHandler - 系统异常 | /api/v1/wage/report/history | 堆栈信息: 
+org.springframework.web.servlet.resource.NoResourceFoundException: No static resource api/v1/wage/report/history.
+	at org.springframework.web.servlet.resource.ResourceHttpRequestHandler.handleRequest(ResourceHttpRequestHandler.java:585)
+	at org.springframework.web.servlet.mvc.HttpRequestHandlerAdapter.handle(HttpRequestHandlerAdapter.java:52)
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1089)
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:979)
+	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1014)
+	at org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:903)
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:564)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:658)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:206)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:51)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:175)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:175)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:175)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.springframework.web.filter.ServerHttpObservationFilter.doFilterInternal(ServerHttpObservationFilter.java:109)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:175)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:201)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:175)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:150)
+	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:167)
+	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:90)
+	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:482)
+	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115)
+	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:93)
+	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:74)
+	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:344)
+	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:391)
+	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:63)
+	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:896)
+	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:1736)
+	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:52)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1191)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:659)
+	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:63)
+	at java.base/java.lang.Thread.run(Thread.java:842)
+2026-11-20 08:59:14.894 [SpringApplicationShutdownHook] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closing ...
+2026-11-20 08:59:14.896 [SpringApplicationShutdownHook] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closed
+2026-11-20 09:01:44.878 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-20 09:01:45.006 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 61196 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-20 09:01:45.008 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-20 09:01:46.454 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-20 09:01:46.457 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-20 09:01:46.494 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 19 ms. Found 0 Redis repository interfaces.
+2026-11-20 09:01:46.775 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=4252d95e-2198-3941-9e25-78253d50fce7
+2026-11-20 09:01:47.991 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-20 09:01:48.002 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 09:01:48.006 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-20 09:01:48.006 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-20 09:01:48.051 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-20 09:01:48.052 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 2930 ms
+2026-11-20 09:01:48.298 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-20 09:01:48.872 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-20 09:01:50.835 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 09:01:50.853 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-20 09:01:51.918 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-20 09:01:52.283 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-20 09:01:52.302 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 8.988 seconds (process running for 9.484)
+2026-11-20 09:01:57.564 [http-nio-0.0.0.0-8081-exec-1] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-20 09:01:57.565 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-11-20 09:01:57.657 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 92 ms
+2026-11-20 09:02:15.291 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140142
+2026-11-20 09:02:15.609 [http-nio-0.0.0.0-8081-exec-8] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录响应: {"Message":"用户密码在887天后到期，需要现在修改密码？","MessageCode":"CheckPasswordPolicy","LoginResultType":1,"Context":{"UserLocale":"zh-CN","LogLocale":"zh-CN","DBid":"692fb7433ff3c1","DatabaseType":3,"SessionId":"v0hiwp42ty2yhv1cv5xuozt0","UseLanguages":[{"LocaleId":2052,"LocaleName":"中文(简体)","Alias":"CN","LicenseType":0}],"UserId":2090549,"UserName":"叶军营","CustomName":"华丽电器制造有限公司","DisplayVersion":"9.0.434.12","DataCenterName":"华丽电器制造有限公司","UserToken":"85bfa422-7b81-4a9f-92f9-f78af29da19a","CurrentOrganizatio...(truncated)
+2026-11-20 09:02:15.614 [http-nio-0.0.0.0-8081-exec-8] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录成功 kdservice-sessionid=4d5cb8f2-e587-438b-9a95-e6d0e98db713 ASP.NET_SessionId=v0hiwp42ty2yhv1cv5xuozt0
+2026-11-20 09:02:15.663 [http-nio-0.0.0.0-8081-exec-8] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101449161A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",540.0000000000,"金工车间"],["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26111468031A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",1000.0000000000,"金工车间"]]
+2026-11-20 09:02:15.665 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140142 返回 2 条分录
+2026-11-20 09:04:06.839 [http-nio-0.0.0.0-8081-exec-7] WARN  c.e.brain.common.exception.GlobalExceptionHandler - 运行时异常 | /api/v1/wage/staff/6 | 原因: 
+### Error updating database.  Cause: com.microsoft.sqlserver.jdbc.SQLServerException: 不允许从数据类型 varbinary 到 date 的隐式转换。请使用 CONVERT 函数来运行此查询。
+### The error may exist in com/enterprise/brain/task/wage/mapper/WageStaffExtMapper.java (best guess)
+### The error may involve com.enterprise.brain.task.wage.mapper.WageStaffExtMapper.update-Inline
+### The error occurred while setting parameters
+### SQL: UPDATE wage_staff_ext  SET job_type=?,group_id=?,coef=?,hire_date=?   WHERE deleted=0     AND (id = ?)
+### Cause: com.microsoft.sqlserver.jdbc.SQLServerException: 不允许从数据类型 varbinary 到 date 的隐式转换。请使用 CONVERT 函数来运行此查询。
+; uncategorized SQLException; SQL state [S0003]; error code [257]; 不允许从数据类型 varbinary 到 date 的隐式转换。请使用 CONVERT 函数来运行此查询。
+2026-11-20 09:04:10.028 [http-nio-0.0.0.0-8081-exec-8] WARN  c.e.brain.common.exception.GlobalExceptionHandler - 运行时异常 | /api/v1/wage/staff/6 | 原因: 
+### Error updating database.  Cause: com.microsoft.sqlserver.jdbc.SQLServerException: 不允许从数据类型 varbinary 到 date 的隐式转换。请使用 CONVERT 函数来运行此查询。
+### The error may exist in com/enterprise/brain/task/wage/mapper/WageStaffExtMapper.java (best guess)
+### The error may involve com.enterprise.brain.task.wage.mapper.WageStaffExtMapper.update-Inline
+### The error occurred while setting parameters
+### SQL: UPDATE wage_staff_ext  SET job_type=?,group_id=?,coef=?,hire_date=?   WHERE deleted=0     AND (id = ?)
+### Cause: com.microsoft.sqlserver.jdbc.SQLServerException: 不允许从数据类型 varbinary 到 date 的隐式转换。请使用 CONVERT 函数来运行此查询。
+; uncategorized SQLException; SQL state [S0003]; error code [257]; 不允许从数据类型 varbinary 到 date 的隐式转换。请使用 CONVERT 函数来运行此查询。
+2026-11-20 09:06:49.938 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-20 09:06:50.029 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 21876 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-20 09:06:50.031 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-20 09:06:51.514 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-20 09:06:51.518 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-20 09:06:51.563 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 25 ms. Found 0 Redis repository interfaces.
+2026-11-20 09:06:51.944 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=4252d95e-2198-3941-9e25-78253d50fce7
+2026-11-20 09:06:53.278 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-20 09:06:53.296 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 09:06:53.300 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-20 09:06:53.301 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-20 09:06:53.369 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-20 09:06:53.371 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 3233 ms
+2026-11-20 09:06:53.654 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-20 09:06:54.178 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-20 09:06:54.277 [main] WARN  o.s.b.w.s.c.AnnotationConfigServletWebServerApplicationContext - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'authController': Injection of resource dependencies failed
+2026-11-20 09:06:54.278 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closing ...
+2026-11-20 09:06:54.281 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closed
+2026-11-20 09:06:54.286 [main] INFO  org.apache.catalina.core.StandardService - Stopping service [Tomcat]
+2026-11-20 09:06:54.327 [main] INFO  o.s.b.a.logging.ConditionEvaluationReportLogger - 
+
+Error starting ApplicationContext. To display the condition evaluation report re-run your application with 'debug' enabled.
+2026-11-20 09:06:54.351 [main] ERROR org.springframework.boot.SpringApplication - Application run failed
+org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'authController': Injection of resource dependencies failed
+	at org.springframework.context.annotation.CommonAnnotationBeanPostProcessor.postProcessProperties(CommonAnnotationBeanPostProcessor.java:371)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.populateBean(AbstractAutowireCapableBeanFactory.java:1419)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:599)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:522)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:326)
+	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:234)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:324)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:200)
+	at org.springframework.beans.factory.support.DefaultListableBeanFactory.preInstantiateSingletons(DefaultListableBeanFactory.java:975)
+	at org.springframework.context.support.AbstractApplicationContext.finishBeanFactoryInitialization(AbstractApplicationContext.java:962)
+	at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:624)
+	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.refresh(ServletWebServerApplicationContext.java:146)
+	at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:754)
+	at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:456)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:334)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1354)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1343)
+	at com.enterprise.brain.task.TaskServiceApplication.main(TaskServiceApplication.java:19)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:91)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:53)
+	at org.springframework.boot.loader.launch.JarLauncher.main(JarLauncher.java:58)
+Caused by: org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean with name 'sysUserMapper' defined in URL [jar:nested:/E:/叶的共享文件/Platform/backend/eb-service-task/target/eb-service-task-1.0.0.jar/!BOOT-INF/classes/!/com/enterprise/brain/task/mapper/SysUserMapper.class]: Unsatisfied dependency expressed through bean property 'sqlSessionFactory': Error creating bean with name 'sqlSessionFactory' defined in class path resource [com/baomidou/mybatisplus/autoconfigure/MybatisPlusAutoConfiguration.class]: Failed to instantiate [org.apache.ibatis.session.SqlSessionFactory]: Factory method 'sqlSessionFactory' threw exception with message: Unable to find a usable constructor for class org.apache.ibatis.type.UnknownTypeHandler
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.autowireByType(AbstractAutowireCapableBeanFactory.java:1516)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.populateBean(AbstractAutowireCapableBeanFactory.java:1410)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:599)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:522)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:326)
+	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:234)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:324)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:205)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.resolveBeanByName(AbstractAutowireCapableBeanFactory.java:461)
+	at org.springframework.context.annotation.CommonAnnotationBeanPostProcessor.autowireResource(CommonAnnotationBeanPostProcessor.java:605)
+	at org.springframework.context.annotation.CommonAnnotationBeanPostProcessor.getResource(CommonAnnotationBeanPostProcessor.java:576)
+	at org.springframework.context.annotation.CommonAnnotationBeanPostProcessor$ResourceElement.getResourceToInject(CommonAnnotationBeanPostProcessor.java:738)
+	at org.springframework.beans.factory.annotation.InjectionMetadata$InjectedElement.inject(InjectionMetadata.java:270)
+	at org.springframework.beans.factory.annotation.InjectionMetadata.inject(InjectionMetadata.java:145)
+	at org.springframework.context.annotation.CommonAnnotationBeanPostProcessor.postProcessProperties(CommonAnnotationBeanPostProcessor.java:368)
+	... 24 common frames omitted
+Caused by: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'sqlSessionFactory' defined in class path resource [com/baomidou/mybatisplus/autoconfigure/MybatisPlusAutoConfiguration.class]: Failed to instantiate [org.apache.ibatis.session.SqlSessionFactory]: Factory method 'sqlSessionFactory' threw exception with message: Unable to find a usable constructor for class org.apache.ibatis.type.UnknownTypeHandler
+	at org.springframework.beans.factory.support.ConstructorResolver.instantiate(ConstructorResolver.java:648)
+	at org.springframework.beans.factory.support.ConstructorResolver.instantiateUsingFactoryMethod(ConstructorResolver.java:636)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.instantiateUsingFactoryMethod(AbstractAutowireCapableBeanFactory.java:1335)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBeanInstance(AbstractAutowireCapableBeanFactory.java:1165)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:562)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:522)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:326)
+	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:234)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:324)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:200)
+	at org.springframework.beans.factory.config.DependencyDescriptor.resolveCandidate(DependencyDescriptor.java:254)
+	at org.springframework.beans.factory.support.DefaultListableBeanFactory.doResolveDependency(DefaultListableBeanFactory.java:1443)
+	at org.springframework.beans.factory.support.DefaultListableBeanFactory.resolveDependency(DefaultListableBeanFactory.java:1353)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.autowireByType(AbstractAutowireCapableBeanFactory.java:1501)
+	... 38 common frames omitted
+Caused by: org.springframework.beans.BeanInstantiationException: Failed to instantiate [org.apache.ibatis.session.SqlSessionFactory]: Factory method 'sqlSessionFactory' threw exception with message: Unable to find a usable constructor for class org.apache.ibatis.type.UnknownTypeHandler
+	at org.springframework.beans.factory.support.SimpleInstantiationStrategy.instantiate(SimpleInstantiationStrategy.java:177)
+	at org.springframework.beans.factory.support.ConstructorResolver.instantiate(ConstructorResolver.java:644)
+	... 51 common frames omitted
+Caused by: org.apache.ibatis.type.TypeException: Unable to find a usable constructor for class org.apache.ibatis.type.UnknownTypeHandler
+	at org.apache.ibatis.type.TypeHandlerRegistry.getInstance(TypeHandlerRegistry.java:463)
+	at org.apache.ibatis.type.TypeHandlerRegistry.register(TypeHandlerRegistry.java:425)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:183)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+	at java.base/java.util.HashMap$KeySpliterator.forEachRemaining(HashMap.java:1707)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:150)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:173)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean.buildSqlSessionFactory(MybatisSqlSessionFactoryBean.java:505)
+	at com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean.afterPropertiesSet(MybatisSqlSessionFactoryBean.java:437)
+	at com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean.getObject(MybatisSqlSessionFactoryBean.java:595)
+	at com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration.sqlSessionFactory(MybatisPlusAutoConfiguration.java:224)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.springframework.beans.factory.support.SimpleInstantiationStrategy.instantiate(SimpleInstantiationStrategy.java:140)
+	... 52 common frames omitted
+Caused by: java.lang.NoSuchMethodException: org.apache.ibatis.type.UnknownTypeHandler.<init>()
+	at java.base/java.lang.Class.getConstructor0(Class.java:3587)
+	at java.base/java.lang.Class.getConstructor(Class.java:2273)
+	at org.apache.ibatis.type.TypeHandlerRegistry.getInstance(TypeHandlerRegistry.java:460)
+	... 73 common frames omitted
+2026-11-20 09:09:44.169 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-20 09:09:44.301 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 26608 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-20 09:09:44.303 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-20 09:09:45.750 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-20 09:09:45.753 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-20 09:09:45.789 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 18 ms. Found 0 Redis repository interfaces.
+2026-11-20 09:09:46.032 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=4252d95e-2198-3941-9e25-78253d50fce7
+2026-11-20 09:09:47.311 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-20 09:09:47.335 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 09:09:47.338 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-20 09:09:47.339 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-20 09:09:47.410 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-20 09:09:47.411 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 2990 ms
+2026-11-20 09:09:47.756 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-20 09:09:48.500 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-20 09:09:50.351 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 09:09:50.362 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-20 09:09:51.420 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-20 09:09:51.741 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-20 09:09:51.770 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 9.164 seconds (process running for 9.66)
+2026-11-20 09:09:54.245 [http-nio-0.0.0.0-8081-exec-2] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-20 09:09:54.248 [http-nio-0.0.0.0-8081-exec-2] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-11-20 09:09:54.373 [http-nio-0.0.0.0-8081-exec-2] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 123 ms
+2026-11-20 09:46:12.059 [http-nio-0.0.0.0-8081-exec-5] WARN  c.e.brain.common.exception.GlobalExceptionHandler - 运行时异常 | /api/v1/wage/staff/9 | 原因: 
+### Error updating database.  Cause: com.microsoft.sqlserver.jdbc.SQLServerException: 不允许从数据类型 varbinary 到 date 的隐式转换。请使用 CONVERT 函数来运行此查询。
+### The error may exist in com/enterprise/brain/task/wage/mapper/WageStaffExtMapper.java (best guess)
+### The error may involve com.enterprise.brain.task.wage.mapper.WageStaffExtMapper.update-Inline
+### The error occurred while setting parameters
+### SQL: UPDATE wage_staff_ext  SET job_type=?,group_id=?,coef=?,hire_date=?   WHERE deleted=0     AND (id = ?)
+### Cause: com.microsoft.sqlserver.jdbc.SQLServerException: 不允许从数据类型 varbinary 到 date 的隐式转换。请使用 CONVERT 函数来运行此查询。
+; uncategorized SQLException; SQL state [S0003]; error code [257]; 不允许从数据类型 varbinary 到 date 的隐式转换。请使用 CONVERT 函数来运行此查询。
+2026-11-20 09:47:53.163 [SpringApplicationShutdownHook] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closing ...
+2026-11-20 09:47:53.166 [SpringApplicationShutdownHook] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closed
+2026-11-20 09:49:41.120 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-20 09:49:41.233 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 45132 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-20 09:49:41.236 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-20 09:49:42.720 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-20 09:49:42.723 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-20 09:49:42.761 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 22 ms. Found 0 Redis repository interfaces.
+2026-11-20 09:49:43.034 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=4252d95e-2198-3941-9e25-78253d50fce7
+2026-11-20 09:49:44.318 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-20 09:49:44.333 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 09:49:44.335 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-20 09:49:44.336 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-20 09:49:44.394 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-20 09:49:44.395 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 3051 ms
+2026-11-20 09:49:44.639 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-20 09:49:45.179 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-20 09:49:46.975 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 09:49:46.986 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-20 09:49:48.041 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-20 09:49:48.327 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-20 09:49:48.346 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 8.775 seconds (process running for 9.259)
+2026-11-20 09:50:09.360 [http-nio-0.0.0.0-8081-exec-1] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-20 09:50:09.360 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-11-20 09:50:09.450 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 90 ms
+2026-11-20 09:51:06.487 [http-nio-0.0.0.0-8081-exec-9] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140142
+2026-11-20 09:51:06.774 [http-nio-0.0.0.0-8081-exec-9] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录响应: {"Message":"用户密码在887天后到期，需要现在修改密码？","MessageCode":"CheckPasswordPolicy","LoginResultType":1,"Context":{"UserLocale":"zh-CN","LogLocale":"zh-CN","DBid":"692fb7433ff3c1","DatabaseType":3,"SessionId":"wuknnl5vhojti10tlnm0faiv","UseLanguages":[{"LocaleId":2052,"LocaleName":"中文(简体)","Alias":"CN","LicenseType":0}],"UserId":2090549,"UserName":"叶军营","CustomName":"华丽电器制造有限公司","DisplayVersion":"9.0.434.12","DataCenterName":"华丽电器制造有限公司","UserToken":"22be753b-4f00-4e3a-9be9-1410c93eedef","CurrentOrganizatio...(truncated)
+2026-11-20 09:51:06.781 [http-nio-0.0.0.0-8081-exec-9] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录成功 kdservice-sessionid=14f53e06-bf9d-4daa-9761-081a1292086a ASP.NET_SessionId=wuknnl5vhojti10tlnm0faiv
+2026-11-20 09:51:06.812 [http-nio-0.0.0.0-8081-exec-9] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101449161A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",540.0000000000,"金工车间"],["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26111468031A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",1000.0000000000,"金工车间"]]
+2026-11-20 09:51:06.815 [http-nio-0.0.0.0-8081-exec-9] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140142 返回 2 条分录
+2026-11-20 09:51:10.223 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140142
+2026-11-20 09:51:10.239 [http-nio-0.0.0.0-8081-exec-8] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101449161A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",540.0000000000,"金工车间"],["RBNO2611140142","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26111468031A","6000323001","1030M头壳（有侧手柄孔）-Hikoki枪灰色","1031M","只",1000.0000000000,"金工车间"]]
+2026-11-20 09:51:10.240 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140142 返回 2 条分录
+2026-11-20 09:51:10.240 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] 汇报单 RBNO2611140142 明细 2 条: materialCode+qty+workshop
+2026-11-20 09:51:10.269 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] [OK] 工序=丝印 小组=丝印(2123593627195187202) 成员=3人 groupAmount=61.60 生成=6行
+2026-11-20 09:51:10.297 [http-nio-0.0.0.0-8081-exec-8] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] 汇报单 RBNO2611140142 完成：生成 6 条 paystat
+2026-11-20 10:00:04.115 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-20 10:00:04.246 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 60452 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-20 10:00:04.248 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-20 10:00:05.824 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-20 10:00:05.826 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-20 10:00:05.862 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 19 ms. Found 0 Redis repository interfaces.
+2026-11-20 10:00:06.130 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=4252d95e-2198-3941-9e25-78253d50fce7
+2026-11-20 10:00:07.479 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-20 10:00:07.498 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 10:00:07.501 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-20 10:00:07.502 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-20 10:00:07.567 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-20 10:00:07.567 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 3198 ms
+2026-11-20 10:00:07.832 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-20 10:00:08.311 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-20 10:00:10.537 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 10:00:10.555 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-20 10:00:11.630 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-20 10:00:11.925 [main] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-20 10:00:11.938 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 9.514 seconds (process running for 10.184)
+2026-11-20 10:00:16.992 [http-nio-0.0.0.0-8081-exec-1] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-20 10:00:16.992 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-11-20 10:00:17.124 [http-nio-0.0.0.0-8081-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 132 ms
+2026-11-20 10:07:14.153 [background-preinit] INFO  org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-11-20 10:07:14.259 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Starting TaskServiceApplication v1.0.0 using Java 17.0.20.1 with PID 44796 (E:\叶的共享文件\Platform\backend\eb-service-task\target\eb-service-task-1.0.0.jar started by Administrator in E:\叶的共享文件\Platform\backend\eb-service-task)
+2026-11-20 10:07:14.261 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - The following 1 profile is active: "dev"
+2026-11-20 10:07:15.964 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-20 10:07:15.969 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-20 10:07:16.017 [main] INFO  o.s.d.r.config.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 28 ms. Found 0 Redis repository interfaces.
+2026-11-20 10:07:16.315 [main] INFO  o.springframework.cloud.context.scope.GenericScope - BeanFactory id=4252d95e-2198-3941-9e25-78253d50fce7
+2026-11-20 10:07:17.650 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-11-20 10:07:17.667 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 10:07:17.670 [main] INFO  org.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-11-20 10:07:17.671 [main] INFO  org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-11-20 10:07:17.740 [main] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-11-20 10:07:17.741 [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 3345 ms
+2026-11-20 10:07:18.006 [main] INFO  c.a.d.s.b.a.DruidDataSourceAutoConfigure - Init DruidDataSource
+2026-11-20 10:07:18.585 [main] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} inited
+2026-11-20 10:07:20.684 [main] INFO  org.apache.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-0.0.0.0-8081"]
+2026-11-20 10:07:20.702 [main] INFO  o.s.boot.web.embedded.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path ''
+2026-11-20 10:07:20.769 [http-nio-0.0.0.0-8081-exec-2] INFO  o.a.c.core.ContainerBase.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-20 10:07:20.769 [http-nio-0.0.0.0-8081-exec-2] INFO  org.springframework.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-11-20 10:07:21.096 [http-nio-0.0.0.0-8081-exec-2] INFO  o.s.b.actuate.endpoint.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+2026-11-20 10:07:21.245 [http-nio-0.0.0.0-8081-exec-2] INFO  org.springframework.web.servlet.DispatcherServlet - Completed initialization in 476 ms
+2026-11-20 10:07:21.765 [main] INFO  org.springframework.cloud.commons.util.InetUtils - Cannot determine local hostname
+2026-11-20 10:07:21.820 [main] INFO  com.enterprise.brain.task.TaskServiceApplication - Started TaskServiceApplication in 9.281 seconds (process running for 9.818)
+2026-11-20 10:09:32.241 [http-nio-0.0.0.0-8081-exec-10] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140128
+2026-11-20 10:09:32.540 [http-nio-0.0.0.0-8081-exec-10] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录响应: {"Message":"用户密码在887天后到期，需要现在修改密码？","MessageCode":"CheckPasswordPolicy","LoginResultType":1,"Context":{"UserLocale":"zh-CN","LogLocale":"zh-CN","DBid":"692fb7433ff3c1","DatabaseType":3,"SessionId":"acyhtf301bu2tcpv20tadcfo","UseLanguages":[{"LocaleId":2052,"LocaleName":"中文(简体)","Alias":"CN","LicenseType":0}],"UserId":2090549,"UserName":"叶军营","CustomName":"华丽电器制造有限公司","DisplayVersion":"9.0.434.12","DataCenterName":"华丽电器制造有限公司","UserToken":"c764a13f-123d-4b0c-8f68-b1e52ea51884","CurrentOrganizatio...(truncated)
+2026-11-20 10:09:32.552 [http-nio-0.0.0.0-8081-exec-10] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] 登录成功 kdservice-sessionid=2f5ecb76-7674-48b4-b783-2b545922a841 ASP.NET_SessionId=acyhtf301bu2tcpv20tadcfo
+2026-11-20 10:09:32.580 [http-nio-0.0.0.0-8081-exec-10] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140128","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101461462A","6000320040","1030头壳（有侧手柄孔）-铂金色喷塑"," ","只",1200.0000000000,"金工车间"]]
+2026-11-20 10:09:32.583 [http-nio-0.0.0.0-8081-exec-10] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140128 返回 1 条分录
+2026-11-20 10:09:36.046 [http-nio-0.0.0.0-8081-exec-4] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] queryReportByBillNo billNo=RBNO2611140128
+2026-11-20 10:09:36.071 [http-nio-0.0.0.0-8081-exec-4] INFO  com.enterprise.brain.task.service.KingdeeService - [Kingdee] ExecuteBillQuery(PRD_MORPT) 响应: [["RBNO2611140128","2026-11-14T00:00:00","C","华丽电器制造有限公司-华丽厂区","WORK26101461462A","6000320040","1030头壳（有侧手柄孔）-铂金色喷塑"," ","只",1200.0000000000,"金工车间"]]
+2026-11-20 10:09:36.072 [http-nio-0.0.0.0-8081-exec-4] INFO  c.e.brain.task.wage.service.KingdeeWageService - [工资核算-金蝶] PRD_MORPT.queryByBillNo billNo=RBNO2611140128 返回 1 条分录
+2026-11-20 10:09:36.072 [http-nio-0.0.0.0-8081-exec-4] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] 汇报单 RBNO2611140128 明细 1 条: materialCode+qty+workshop
+2026-11-20 10:09:36.102 [http-nio-0.0.0.0-8081-exec-4] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] [OK] 工序=丝印 小组=丝印(2123593627195187202) 成员=3人 groupAmount=108.00 生成=3行
+2026-11-20 10:09:36.123 [http-nio-0.0.0.0-8081-exec-4] INFO  c.e.brain.task.wage.service.WageReportService - [一键报工] 汇报单 RBNO2611140128 完成：生成 3 条 paystat
+2026-11-20 10:16:24.286 [SpringApplicationShutdownHook] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closing ...
+2026-11-20 10:16:24.288 [SpringApplicationShutdownHook] INFO  com.alibaba.druid.pool.DruidDataSource - {dataSource-1} closed

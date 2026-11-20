@@ -112,6 +112,8 @@ public class WageRecordService {
 
     /**
      * 单条审核：未生成时先补 wage_record（待审核），再通过/驳回
+     * <p>驳回时同时回滚计件复核明细到"未复核"（清空 reviewer/review_time），
+     *    并删除 wage_record 孤儿记录（paystat 已无已复核行对应）。</p>
      */
     @Transactional(rollbackFor = Exception.class)
     public WageRecord auditOne(WageAuditRequest req) {
@@ -124,18 +126,26 @@ public class WageRecordService {
                         && Boolean.TRUE.equals(v.getReviewed()))
                 .findFirst()
                 .orElseThrow(() -> new BusinessException("该月份/工号无已复核的计件明细，无法审核"));
-        WageRecord rec = ensureRecord(vo);
+
         boolean approved = !Boolean.FALSE.equals(req.getApproved());
         if (approved) {
+            WageRecord rec = ensureRecord(vo);
             rec.setAuditStatus("已审核");
             rec.setAuditor(req.getAuditor());
             rec.setSettleDate(LocalDate.now());
-        } else {
-            rec.setAuditStatus("已驳回");
-            rec.setAuditor(req.getAuditor());
+            recordMapper.updateById(rec);
+            return rec;
         }
-        recordMapper.updateById(rec);
-        return rec;
+
+        // ===== 驳回：回滚 paystat + 删除孤儿 wage_record =====
+        payStatMapper.resetReviewerByMonthAndStaff(req.getMonth(), req.getStaffNo());
+        // 查找并删除（或物理删除）该员工的 wage_record，避免孤儿
+        String wageNo = wageNoOf(req.getMonth(), req.getStaffNo());
+        WageRecord rec = recordMapper.selectByWageNo(wageNo);
+        if (rec != null) {
+            recordMapper.deleteById(rec.getId());
+        }
+        return null;
     }
 
     /**

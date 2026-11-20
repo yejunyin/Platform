@@ -4,10 +4,11 @@
       <div class="industrial-panel__title">
         <span class="industrial-panel__bar" />
         单价工序资料
-        <span class="crud-tip">按「工序」直接定价；生效/失效日期为空表示长期有效</span>
+        <span class="crud-tip">按「物料 + 工序」直接定价；一个物料可对应一个单价；生效/失效日期为空表示长期有效</span>
       </div>
 
       <div class="toolbar">
+        <el-input v-model="query.keyword" placeholder="物料代码" clearable class="ipt kw" @keyup.enter="load" />
         <el-select v-model="query.processName" placeholder="工序" clearable class="ipt">
           <el-option v-for="p in processList" :key="p.id" :label="p.processName" :value="p.processName" />
         </el-select>
@@ -20,7 +21,10 @@
       </div>
 
       <el-table :data="list" v-loading="loading" border stripe class="data-table">
-        <el-table-column label="工序" prop="processName" width="140" />
+        <el-table-column label="物料编码" prop="materialCode" width="160" />
+        <el-table-column label="工序" prop="processName" width="120">
+          <template #default="{ row }">{{ row.processName || '—' }}</template>
+        </el-table-column>
         <el-table-column label="单价(元)" prop="unitPrice" width="120" align="right">
           <template #default="{ row }">{{ fmt(row.unitPrice) }}</template>
         </el-table-column>
@@ -43,10 +47,13 @@
         </el-table-column>
       </el-table>
 
-      <el-dialog v-model="dialog.visible" :title="dialog.isEdit ? '编辑单价' : '新增单价'" width="460px" append-to-body>
+      <el-dialog v-model="dialog.visible" :title="dialog.isEdit ? '编辑单价' : '新增单价'" width="500px" append-to-body>
         <el-form :model="form" label-width="110px">
-          <el-form-item label="工序" required>
-            <el-select v-model="form.processName" placeholder="选择工序" filterable class="full">
+          <el-form-item label="物料编码" required>
+            <el-input v-model="form.materialCode" placeholder="必填，单价匹配键" class="full" />
+          </el-form-item>
+          <el-form-item label="工序">
+            <el-select v-model="form.processName" placeholder="选择工序（可空）" filterable class="full" clearable>
               <el-option v-for="p in processList" :key="p.id" :label="p.processName" :value="p.processName" />
             </el-select>
           </el-form-item>
@@ -91,9 +98,10 @@ const loading = ref(false)
 const saving = ref(false)
 const list = ref<WagePrice[]>([])
 const processList = ref<WageProcess[]>([])
-const query = reactive({ processName: '', status: '' })
+const query = reactive({ processName: '', status: '', keyword: '' })
 const dialog = reactive({ visible: false, isEdit: false, id: '' as string })
 const form = reactive({
+  materialCode: '',
   processName: '',
   unitPrice: 0,
   effectiveDate: '' as string | undefined,
@@ -116,6 +124,7 @@ async function load() {
     const { data } = await listPrice({
       processName: query.processName || undefined,
       status: query.status || undefined,
+      keyword: query.keyword || undefined,
     })
     list.value = data || []
   } finally {
@@ -125,6 +134,7 @@ async function load() {
 
 function openAdd() {
   Object.assign(form, {
+    materialCode: '',
     processName: '',
     unitPrice: 0,
     effectiveDate: undefined,
@@ -132,13 +142,14 @@ function openAdd() {
     status: '启用',
   })
   dialog.isEdit = false
-  dialog.id = 0
+  dialog.id = ''
   dialog.visible = true
 }
 
 function openEdit(row: WagePrice) {
   Object.assign(form, {
-    processName: row.processName,
+    materialCode: row.materialCode,
+    processName: row.processName || '',
     unitPrice: Number(row.unitPrice),
     effectiveDate: row.effectiveDate || undefined,
     expiryDate: row.expiryDate || undefined,
@@ -150,15 +161,16 @@ function openEdit(row: WagePrice) {
 }
 
 async function onSave() {
-  if (!form.processName.trim()) {
-    ElMessage.warning('请选择工序')
+  if (!form.materialCode.trim()) {
+    ElMessage.warning('请填写物料编码')
     return
   }
   saving.value = true
   try {
     await savePrice({
       id: dialog.isEdit ? dialog.id : undefined,
-      processName: form.processName,
+      materialCode: form.materialCode,
+      processName: form.processName || undefined,
       unitPrice: form.unitPrice,
       effectiveDate: form.effectiveDate || undefined,
       expiryDate: form.expiryDate || undefined,
@@ -174,7 +186,7 @@ async function onSave() {
 
 async function onDelete(row: WagePrice) {
   await ElMessageBox.confirm(
-    `确认删除「${row.processName}」单价记录？`,
+    `确认删除「${row.materialCode}${row.processName ? ' · ' + row.processName : ''}」单价记录？`,
     '删除确认',
     { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' },
   )

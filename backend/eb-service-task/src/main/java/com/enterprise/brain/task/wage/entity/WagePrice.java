@@ -11,7 +11,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 单价工序资料（wage_price）：按 工序 直接定价的计件单价（不再与物料绑定）
+ * 单价工序资料（wage_price）：按 物料+工序 直接定价的计件单价
  */
 @Data
 @TableName("wage_price")
@@ -22,6 +22,12 @@ public class WagePrice implements Serializable {
 
     @TableId
     private Long id;
+
+    @Schema(description = "物料代码（单价匹配键）")
+    private String materialCode;
+
+    @Schema(description = "物料名称")
+    private String materialName;
 
     @Schema(description = "工序名称")
     private String processName;

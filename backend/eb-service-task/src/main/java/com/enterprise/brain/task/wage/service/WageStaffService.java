@@ -113,6 +113,7 @@ public class WageStaffService {
         if (isNew) {
             staffExtMapper.insert(ext);
         } else {
+            // updateById 走实体解析 → TypeHandler 正常生效（LambdaUpdateWrapper.set() 会绕过 TypeHandler）
             staffExtMapper.updateById(ext);
         }
         groupService.recalcRollup(newGroup);

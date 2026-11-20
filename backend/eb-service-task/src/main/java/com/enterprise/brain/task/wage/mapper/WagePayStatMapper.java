@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
@@ -48,15 +49,23 @@ public interface WagePayStatMapper extends BaseMapper<WagePayStat> {
 
     /**
      * 列表查询（粗筛，列级排序/筛选在前端完成，与原单文件版口径一致）
+     * <p>注意：手写 @Select 不识别 @TableField，sub_material_code 必须 AS material_code
+     * 让 map-underscore-to-camel-case 自动映射到 Java 属性 materialCode。</p>
      */
     @Select("<script>" +
-            "SELECT * FROM wage_pay_stat WHERE deleted = 0 " +
+            "SELECT id, wage_month, task_no, group_id, group_name, staff_name, staff_no, job_type, " +
+            "       product_name, unit, work_price, qty, amount, start_time, process_name, " +
+            "       sub_material_code AS material_code, sub_material_name, sub_qty, sub_price, " +
+            "       detail_amount, group_amount, coef, share_ratio, reviewer, review_time, " +
+            "       entry_user, remark, deleted, create_time, update_time " +
+            "FROM wage_pay_stat WHERE deleted = 0 " +
             "<if test='month != null and month != \"\"'> AND wage_month = #{month} </if>" +
             "<if test='groupId != null'> AND group_id = #{groupId} </if>" +
             "<if test='keyword != null and keyword != \"\"'>" +
             "  AND (staff_name LIKE '%' + #{keyword} + '%' OR staff_no LIKE '%' + #{keyword} + '%' " +
             "       OR task_no LIKE '%' + #{keyword} + '%' OR product_name LIKE '%' + #{keyword} + '%' " +
-            "       OR sub_material_name LIKE '%' + #{keyword} + '%' OR job_type LIKE '%' + #{keyword} + '%') " +
+            "       OR sub_material_name LIKE '%' + #{keyword} + '%' OR job_type LIKE '%' + #{keyword} + '%' " +
+            "       OR sub_material_code LIKE '%' + #{keyword} + '%') " +
             "</if>" +
             "<if test='reviewStatus != null and reviewStatus == \"reviewed\"'> AND reviewer IS NOT NULL </if>" +
             "<if test='reviewStatus != null and reviewStatus == \"unreviewed\"'> AND reviewer IS NULL </if>" +
@@ -66,4 +75,12 @@ public interface WagePayStatMapper extends BaseMapper<WagePayStat> {
                                      @Param("groupId") Long groupId,
                                      @Param("keyword") String keyword,
                                      @Param("reviewStatus") String reviewStatus);
+
+    /**
+     * 工资驳回时回滚：清空指定月份+工号下所有已复核明细的 reviewer/review_time
+     * <p>回到计件复核的"未复核"状态，工资表 wage_record 同步删除（孤儿清理）</p>
+     */
+    @Update("UPDATE wage_pay_stat SET reviewer = NULL, review_time = NULL " +
+            "WHERE wage_month = #{month} AND staff_no = #{staffNo} AND deleted = 0")
+    int resetReviewerByMonthAndStaff(@Param("month") String month, @Param("staffNo") String staffNo);
 }

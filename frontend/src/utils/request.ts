@@ -18,6 +18,27 @@ export interface PageResult<T = any> {
   totalPages: number
 }
 
+/** 防止并发请求同时触发 N 个过期弹窗 */
+let isRedirecting = false
+function handleAuthExpired() {
+  if (isRedirecting) return
+  isRedirecting = true
+  localStorage.removeItem('token')
+  localStorage.removeItem('userInfo')
+  ElMessageBox.confirm('登录状态已过期，正在跳转登录页...', '系统提示', {
+    showCancelButton: false,
+    confirmButtonText: '重新登录',
+    type: 'warning',
+    closeOnClickModal: false,
+    closeOnPressEscape: false,
+  })
+    .catch(() => {})
+    .finally(() => {
+      // 兜底：弹窗关闭后立即跳；如果弹窗因 showCancelButton=false 被自动关闭，确保也能跳
+      window.location.href = '/login'
+    })
+}
+
 const service: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
   timeout: 30000,
@@ -54,18 +75,8 @@ service.interceptors.response.use(
     if (res.code === 200) {
       return res as any
     } else if (res.code === 401) {
-      ElMessageBox.confirm('登录状态已过期，请重新登录', '系统提示', {
-        confirmButtonText: '重新登录',
-        cancelButtonText: '取消',
-        type: 'warning',
-      })
-        .then(() => {
-          localStorage.removeItem('token')
-          localStorage.removeItem('userInfo')
-          window.location.href = '/login'
-        })
-        .catch(() => {})
-      return Promise.reject(new Error(res.message || '未登录'))
+      handleAuthExpired()
+      return Promise.reject(new Error(res.message || '登录已过期'))
     } else {
       ElMessage.error(res.message || '请求失败')
       return Promise.reject(new Error(res.message || '请求失败'))
@@ -73,11 +84,15 @@ service.interceptors.response.use(
   },
   (error) => {
     NProgress.done()
-    console.error('响应错误:', error)
 
-    // 优先从后端统一响应体中提取 message（RuntimeException 会返回 { code, message, data }）
+    // HTTP 401 直接跳登录
+    if (error?.response?.status === 401) {
+      handleAuthExpired()
+      return Promise.reject(error)
+    }
+
+    // 优先从后端统一响应体中提取 message
     const backendMsg: string | undefined = error?.response?.data?.message
-    // 兜底：如果 data 是字符串（Vite 代理有时把 body 当字符串），也尝试解析
     const bodyMsg =
       backendMsg ||
       (typeof error?.response?.data === 'string'
@@ -91,24 +106,15 @@ service.interceptors.response.use(
           })()
         : undefined)
 
+    if (bodyMsg) {
+      ElMessage.error(bodyMsg)
+      return Promise.reject(new Error(bodyMsg))
+    }
     if (error.response) {
       const { status } = error.response
-      // 有后端 message 就直接用，覆盖默认 switch 的硬编码
-      if (bodyMsg) {
-        ElMessage.error(bodyMsg)
-        return Promise.reject(new Error(bodyMsg))
-      }
       switch (status) {
         case 400:
           ElMessage.error('请求参数错误')
-          break
-        case 401:
-          ElMessageBox.confirm('登录状态已过期，请重新登录', '系统提示', {
-            confirmButtonText: '重新登录',
-            cancelButtonText: '取消',
-            type: 'warning',
-          })
-          localStorage.removeItem('token')
           break
         case 403:
           ElMessage.error('没有访问权限')

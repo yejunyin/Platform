@@ -28,18 +28,24 @@ public class WagePriceService {
         if (status != null && !status.isEmpty()) {
             qw.eq(WagePrice::getStatus, status);
         }
+        if (keyword != null && !keyword.isEmpty()) {
+            qw.like(WagePrice::getMaterialCode, keyword);
+        }
         return priceMapper.selectList(qw);
     }
 
     @Transactional(rollbackFor = Exception.class)
     public WagePrice save(WagePrice price) {
-        if (price.getProcessName() == null || price.getProcessName().trim().isEmpty()) {
-            throw new BusinessException("请选择工序名称");
+        if (price.getMaterialCode() == null || price.getMaterialCode().trim().isEmpty()) {
+            throw new BusinessException("请填写物料代码");
         }
         if (price.getUnitPrice() == null) {
             throw new BusinessException("请填写单价");
         }
-        price.setProcessName(price.getProcessName().trim());
+        price.setMaterialCode(price.getMaterialCode().trim());
+        if (price.getProcessName() != null) {
+            price.setProcessName(price.getProcessName().trim());
+        }
         if (price.getStatus() == null || price.getStatus().isEmpty()) {
             price.setStatus("启用");
         }
@@ -50,6 +56,7 @@ public class WagePriceService {
             if (old == null) {
                 throw new BusinessException("单价记录不存在或已删除");
             }
+            old.setMaterialCode(price.getMaterialCode());
             old.setProcessName(price.getProcessName());
             old.setUnitPrice(price.getUnitPrice());
             old.setEffectiveDate(price.getEffectiveDate());
@@ -70,39 +77,46 @@ public class WagePriceService {
     }
 
     /**
-     * 按 工序 匹配当前有效单价（启用，生效/失效日期覆盖今天；多条取最新生效）
-     * 匹配策略：先精确匹配；失败再用 LIKE 前缀匹配（工单工序="丝印" 能匹配单价工序="丝印01"）
+     * 按 物料代码（+可选工序）匹配当前有效单价
+     * 匹配策略：先 物料+工序 精确匹配；失败再 仅物料 匹配（物料对应唯一单价）
+     *
+     * @param materialCode 物料代码（必填）
+     * @param processName  工序名称（可选）
      * @return 单价；无匹配返回 null
      */
-    public WagePrice matchPrice(String processName) {
-        if (processName == null || processName.isEmpty()) {
+    public WagePrice matchPrice(String materialCode, String processName) {
+        if (materialCode == null || materialCode.trim().isEmpty()) {
             return null;
         }
-        String proc = processName.trim();
+        String code = materialCode.trim();
+        String proc = (processName != null && !processName.trim().isEmpty()) ? processName.trim() : null;
         java.time.LocalDate today = java.time.LocalDate.now();
 
-        // 关卡1：工序精确匹配
-        LambdaQueryWrapper<WagePrice> exact = new LambdaQueryWrapper<WagePrice>()
-                .eq(WagePrice::getProcessName, proc)
-                .eq(WagePrice::getStatus, "启用")
-                .and(w -> w.isNull(WagePrice::getEffectiveDate).or().le(WagePrice::getEffectiveDate, today))
-                .and(w -> w.isNull(WagePrice::getExpiryDate).or().ge(WagePrice::getExpiryDate, today))
-                .orderByDesc(WagePrice::getEffectiveDate)
-                .orderByDesc(WagePrice::getId);
-        List<WagePrice> list = priceMapper.selectList(exact);
-        if (!list.isEmpty()) {
-            return list.get(0);
+        // 关卡1：物料 + 工序 精确匹配
+        if (proc != null) {
+            LambdaQueryWrapper<WagePrice> exactProc = new LambdaQueryWrapper<WagePrice>()
+                    .eq(WagePrice::getMaterialCode, code)
+                    .eq(WagePrice::getProcessName, proc)
+                    .eq(WagePrice::getStatus, "启用")
+                    .and(w -> w.isNull(WagePrice::getEffectiveDate).or().le(WagePrice::getEffectiveDate, today))
+                    .and(w -> w.isNull(WagePrice::getExpiryDate).or().ge(WagePrice::getExpiryDate, today))
+                    .orderByDesc(WagePrice::getEffectiveDate)
+                    .orderByDesc(WagePrice::getId);
+            List<WagePrice> list = priceMapper.selectList(exactProc);
+            if (!list.isEmpty()) {
+                return list.get(0);
+            }
         }
 
-        // 关卡2：前缀模糊匹配（单价表 process_name LIKE '丝印%' 匹配 工单 process_name='丝印'）
-        LambdaQueryWrapper<WagePrice> fuzzy = new LambdaQueryWrapper<WagePrice>()
-                .likeRight(WagePrice::getProcessName, proc)
+        // 关卡2：仅物料匹配（一个物料对应一个单价）
+        LambdaQueryWrapper<WagePrice> byMaterial = new LambdaQueryWrapper<WagePrice>()
+                .eq(WagePrice::getMaterialCode, code)
                 .eq(WagePrice::getStatus, "启用")
                 .and(w -> w.isNull(WagePrice::getEffectiveDate).or().le(WagePrice::getEffectiveDate, today))
                 .and(w -> w.isNull(WagePrice::getExpiryDate).or().ge(WagePrice::getExpiryDate, today))
                 .orderByDesc(WagePrice::getEffectiveDate)
                 .orderByDesc(WagePrice::getId);
-        list = priceMapper.selectList(fuzzy);
+        List<WagePrice> list = priceMapper.selectList(byMaterial);
         return list.isEmpty() ? null : list.get(0);
     }
 }

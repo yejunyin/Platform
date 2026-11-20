@@ -1,5 +1,7 @@
 package com.enterprise.brain.task.wage.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -30,6 +32,8 @@ public class WageStaffExt implements Serializable {
     @Schema(description = "工种：员工/组长/班长")
     private String jobType;
 
+    /** 允许 updateById 将 null 写入（解除小组绑定场景） */
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
     @Schema(description = "所属小组 wage_group.id")
     private Long groupId;
 

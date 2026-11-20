@@ -53,7 +53,8 @@ export interface WageProcess {
 /** 单价工序资料 */
 export interface WagePrice {
   id: string
-  processName: string
+  materialCode: string
+  processName?: string
   unitPrice: number
   effectiveDate?: string
   expiryDate?: string

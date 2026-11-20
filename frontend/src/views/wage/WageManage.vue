@@ -54,15 +54,15 @@
           <template #default="{ row }">
             <el-button link type="primary" @click="viewDetail(row as WageSummary)">查看明细</el-button>
             <el-button
+              v-if="row.auditStatus !== '已审核' && row.auditStatus !== '待复核'"
               link
               type="success"
-              :disabled="row.auditStatus === '已审核' || row.auditStatus === '待复核'"
               @click="onAudit(row as WageSummary, true)"
             >审核</el-button>
             <el-button
+              v-if="row.auditStatus !== '已审核' && row.auditStatus !== '待复核'"
               link
               type="danger"
-              :disabled="row.auditStatus === '已审核' || row.auditStatus === '待复核'"
               @click="onAudit(row as WageSummary, false)"
             >驳回</el-button>
           </template>
@@ -136,7 +136,12 @@ async function load() {
 }
 
 function viewDetail(row: WageSummary) {
-  router.push({ name: 'WagePayStat', query: { month: row.wageMonth, staffNo: row.staffNo } })
+  // 已审核 → 默认查已复核；未审核/待审核/已驳回 → 默认查未复核
+  const reviewStatus = row.auditStatus === '已审核' ? 'reviewed' : 'unreviewed'
+  router.push({
+    name: 'WagePayStat',
+    query: { month: row.wageMonth, staffNo: row.staffNo, reviewStatus },
+  })
 }
 
 async function onAudit(row: WageSummary, approved: boolean) {
