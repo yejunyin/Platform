@@ -103,6 +103,9 @@ public class WagePayStat implements Serializable {
     @Schema(description = "备注")
     private String remark;
 
+    @Schema(description = "工资单号（关联 wage_record，审核后绑定；NULL 表示未绑定，属于待审核新批次）")
+    private String wageNo;
+
     private Integer deleted;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

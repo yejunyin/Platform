@@ -13,8 +13,8 @@ export function listSummary(params?: SummaryQuery) {
   return request.get<unknown, R<WageSummary[]>>(`${BASE}/summary`, { params })
 }
 
-/** 单条审核 / 驳回 */
-export function auditOne(data: { month: string; staffNo: string; approved: boolean; auditor: string }) {
+/** 单条审核 / 驳回（wageNo 用于定位具体批次，新复核批次传 undefined/null） */
+export function auditOne(data: { month: string; staffNo: string; wageNo?: string; approved: boolean; auditor: string }) {
   return request.post<unknown, R<unknown>>(`${BASE}/audit`, data)
 }
 

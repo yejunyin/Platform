@@ -4,7 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 /**
- * 工资审核：单条按 月份+工号 定位；批量时 month/keyword 可空表示当前筛选范围
+ * 工资审核：单条按 月份+工号+工资单号 定位；批量时 month/keyword 可空表示当前筛选范围
+ * <p>同一人同一月可能有多条工资批次记录，用 wageNo 区分。</p>
  */
 @Data
 public class WageAuditRequest {
@@ -14,6 +15,9 @@ public class WageAuditRequest {
 
     /** 单条审核时的工号（批量可为空） */
     private String staffNo;
+
+    /** 单条审核时的工资单号（定位具体批次，未绑定批次传 null） */
+    private String wageNo;
 
     /** 批量审核时的姓名/工号/小组模糊条件 */
     private String keyword;

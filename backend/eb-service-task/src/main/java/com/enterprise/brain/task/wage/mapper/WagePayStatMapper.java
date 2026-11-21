@@ -57,7 +57,7 @@ public interface WagePayStatMapper extends BaseMapper<WagePayStat> {
             "       product_name, unit, work_price, qty, amount, start_time, process_name, " +
             "       sub_material_code AS material_code, sub_material_name, sub_qty, sub_price, " +
             "       detail_amount, group_amount, coef, share_ratio, reviewer, review_time, " +
-            "       entry_user, remark, deleted, create_time, update_time " +
+            "       entry_user, remark, wage_no, deleted, create_time, update_time " +
             "FROM wage_pay_stat WHERE deleted = 0 " +
             "<if test='month != null and month != \"\"'> AND wage_month = #{month} </if>" +
             "<if test='groupId != null'> AND group_id = #{groupId} </if>" +
@@ -77,10 +77,28 @@ public interface WagePayStatMapper extends BaseMapper<WagePayStat> {
                                      @Param("reviewStatus") String reviewStatus);
 
     /**
-     * 工资驳回时回滚：清空指定月份+工号下所有已复核明细的 reviewer/review_time
+     * 工资驳回时回滚：清空指定月份+工号下所有已复核明细的 reviewer/review_time **及 wage_no**
      * <p>回到计件复核的"未复核"状态，工资表 wage_record 同步删除（孤儿清理）</p>
      */
-    @Update("UPDATE wage_pay_stat SET reviewer = NULL, review_time = NULL " +
+    @Update("UPDATE wage_pay_stat SET reviewer = NULL, review_time = NULL, wage_no = NULL " +
             "WHERE wage_month = #{month} AND staff_no = #{staffNo} AND deleted = 0")
     int resetReviewerByMonthAndStaff(@Param("month") String month, @Param("staffNo") String staffNo);
+
+    /**
+     * 审核通过时：绑定新 wage_no 到"已复核但还没绑定 wage_no"的计件明细
+     * <p>把同一月份+同一工号下所有 reviewer 不为空、wage_no 为空的明细，绑定到新生成的工资单号</p>
+     */
+    @Update("UPDATE wage_pay_stat SET wage_no = #{wageNo} " +
+            "WHERE wage_month = #{month} AND staff_no = #{staffNo} " +
+            "  AND reviewer IS NOT NULL AND wage_no IS NULL AND deleted = 0")
+    int bindWageNoForUnboundReviewed(@Param("wageNo") String wageNo,
+                                     @Param("month") String month,
+                                     @Param("staffNo") String staffNo);
+
+    /**
+     * 驳回已审核批次：清空指定 wage_no 下所有明细的 wage_no（回到未绑定状态，等待重新审核）
+     * <p>注意：只清 wage_no，不清 reviewer —— 复核状态保留，只有审核绑定关系解除</p>
+     */
+    @Update("UPDATE wage_pay_stat SET wage_no = NULL WHERE wage_no = #{wageNo} AND deleted = 0")
+    int clearWageNoByWageNo(@Param("wageNo") String wageNo);
 }

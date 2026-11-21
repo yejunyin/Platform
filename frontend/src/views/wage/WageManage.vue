@@ -158,7 +158,7 @@ async function onAudit(row: WageSummary, approved: boolean) {
       { type: 'warning', confirmButtonText: '确认驳回', cancelButtonText: '取消' },
     )
   }
-  await auditOne({ month: row.wageMonth, staffNo: row.staffNo, approved, auditor })
+  await auditOne({ month: row.wageMonth, staffNo: row.staffNo, wageNo: row.wageNo || undefined, approved, auditor })
   ElMessage.success(approved ? '已审核通过' : '已驳回')
   load()
 }
