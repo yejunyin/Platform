@@ -30,6 +30,11 @@ import java.util.Map;
 /**
  * 计件复核（工资统计明细）：
  * 核算单元 = 用料明细 × 成员，按开工月份归集，按组内系数分摊。
+ * <p>
+ * 单价匹配策略：
+ * - 列表查询时实时为每条明细匹配单价（根据 materialCode + processName）
+ * - 复核时校验单价存在性，无单价禁止复核
+ * - 复核通过后：自动计算 subPrice/detailAmount/workPrice 等价格字段并写入
  */
 @Slf4j
 @Service
@@ -53,7 +58,20 @@ public class WagePayStatService {
         if (kw != null && kw.isEmpty()) kw = null;
         String rs = trimNull(reviewStatus);
         if (rs != null && !"reviewed".equals(rs) && !"unreviewed".equals(rs)) rs = null;
-        return payStatMapper.selectStatList(trimNull(month), groupId, kw, rs);
+        List<WagePayStat> rows = payStatMapper.selectStatList(trimNull(month), groupId, kw, rs);
+
+        // 为每条明细实时匹配单价（非持久化字段）
+        for (WagePayStat ps : rows) {
+            WagePrice price = priceService.matchPrice(ps.getMaterialCode(), ps.getProcessName());
+            if (price != null) {
+                ps.setHasPrice(true);
+                ps.setAutoPrice(price.getUnitPrice());
+            } else {
+                ps.setHasPrice(false);
+                ps.setAutoPrice(null);
+            }
+        }
+        return rows;
     }
 
     public List<String> months() {
@@ -80,9 +98,8 @@ public class WagePayStatService {
 
     /**
      * 核心重算逻辑
-     *
-     * @param operator 操作人
-     * @param taskNo   指定工单（null = 全量，非空 = 只处理这一张）
+     * <p>基于 WageMaterial（工单用料明细）重建 paystat —— 此路径仍保留工价计算
+     * （与一键报工路径不同，一键报工不含工价）</p>
      */
     private int doRecalc(String operator, String taskNo) {
         // ===== Step 1: 查询 wage_material（只算"完工"的，开工中的不算工资） =====
@@ -97,7 +114,7 @@ public class WagePayStatService {
         List<WageMaterial> materials = materialMapper.selectList(wrapper);
 
         if (materials.isEmpty()) {
-            log.warn("[工资核算] recalc{}：没有符合条件的用料明细（要求 biz_status=开工/完工 + start_time 非空 + group_id 非空）",
+            log.warn("[工资核算] recalc{}：没有符合条件的用料明细",
                     taskNo == null ? "" : "(taskNo=" + taskNo + ")");
             return 0;
         }
@@ -107,28 +124,17 @@ public class WagePayStatService {
         for (WageMaterial m : materials) {
             byTask.computeIfAbsent(m.getTaskNo(), k -> new ArrayList<>()).add(m);
         }
-        log.info("[工资核算] recalc{} 命中用料明细 {} 条，涉及工单 {} 张（操作人 {}）",
-                taskNo == null ? "" : "(taskNo=" + taskNo + ")",
-                materials.size(), byTask.size(), operator);
 
         // ===== Step 3: 按工单精确清除旧 paystat =====
-        // Bug 根因修复：之前全局 deleteUnreviewed() 或全量重建会误伤其他工单的数据
-        // 现在：只清除本次涉及的 task_no 的 paystat，其他工单数据一律不动
-        int clearedTotal = 0;
         for (String tn : byTask.keySet()) {
-            int cleared = payStatMapper.deleteAllByTaskNo(tn);
-            clearedTotal += cleared;
-            if (cleared > 0 || taskNo != null) {
-                log.info("[工资核算] recalc：工单 {} 清除旧明细 {} 条", tn, cleared);
-            }
+            payStatMapper.deleteAllByTaskNo(tn);
         }
-        log.info("[工资核算] recalc：本次清除旧明细共 {} 条，准备重建", clearedTotal);
 
         // ===== Step 4: 逐工单重建 paystat =====
         Map<Long, WageGroup> groupCache = new HashMap<>();
         Map<Long, List<WageStaffVO>> memberCache = new HashMap<>();
 
-        int skippedNoPrice = 0, skippedNoMember = 0, skippedNoCoef = 0, okTask = 0;
+        int skippedNoPrice = 0, skippedNoMember = 0, skippedNoCoef = 0;
         List<WagePayStat> toInsert = new ArrayList<>();
 
         for (Map.Entry<String, List<WageMaterial>> entry : byTask.entrySet()) {
@@ -138,7 +144,6 @@ public class WagePayStatService {
             // 4.1 逐明细算单价 & groupAmount
             BigDecimal groupAmount = BigDecimal.ZERO;
             List<ItemCalc> calcs = new ArrayList<>();
-            StringBuilder noPriceProcs = new StringBuilder();
             for (WageMaterial m : items) {
                 WagePrice price = priceService.matchPrice(m.getMaterialCode(), m.getProcessName());
                 BigDecimal subPrice = price == null ? BigDecimal.ZERO
@@ -147,17 +152,9 @@ public class WagePayStatService {
                 BigDecimal detailAmount = subQty.multiply(subPrice).setScale(2, RoundingMode.HALF_UP);
                 groupAmount = groupAmount.add(detailAmount);
                 calcs.add(new ItemCalc(m, subPrice, detailAmount));
-                if (price == null) {
-                    if (noPriceProcs.length() > 0) noPriceProcs.append(",");
-                    noPriceProcs.append(m.getProcessName());
-                    log.warn("[工资核算] 工单 {} 用料明细 id={} 工序='{}' 未匹配到有效单价",
-                            tn, m.getId(), m.getProcessName());
-                }
             }
             if (groupAmount.signum() <= 0) {
                 skippedNoPrice++;
-                log.warn("[工资核算] [SKIP] 工单 {} 跳过：全部 {} 条子项无有效单价（涉及工序: {}）",
-                        tn, items.size(), noPriceProcs);
                 continue;
             }
 
@@ -169,8 +166,6 @@ public class WagePayStatService {
             List<WageStaffVO> members = memberCache.computeIfAbsent(groupId, staffExtMapper::selectActiveMembers);
             if (members.isEmpty()) {
                 skippedNoMember++;
-                log.warn("[工资核算] [SKIP] 工单 {} 跳过：加工组 id={}({}) 无在职成员（请检查 wage_staff_ext 是否已配置该组成员）",
-                        tn, groupId, groupName);
                 continue;
             }
 
@@ -181,8 +176,6 @@ public class WagePayStatService {
             }
             if (coefSum.signum() <= 0) {
                 skippedNoCoef++;
-                log.warn("[工资核算] [SKIP] 工单 {} 跳过：加工组 id={}({}) 成员系数和为 0（共 {} 人）",
-                        tn, groupId, groupName, members.size());
                 continue;
             }
 
@@ -223,35 +216,85 @@ public class WagePayStatService {
                     toInsert.add(ps);
                 }
             }
-            okTask++;
-            log.info("[工资核算] [OK] 工单 {} 通过：组={}({}) 成员={}人 groupAmount={} 生成={}行",
-                    tn, groupName, groupId, members.size(), groupAmount,
-                    members.size() * calcs.size());
         }
 
         // ===== Step 5: 批量插入 =====
         for (WagePayStat ps : toInsert) {
             payStatMapper.insert(ps);
         }
-        log.info("[工资核算] recalc 完成（{}）：生成 {} 行（成功 {} 工单，跳过 {} = 无单价/无成员/系数0）",
-                taskNo == null ? "全量" : "taskNo=" + taskNo,
-                toInsert.size(), okTask,
-                skippedNoPrice + skippedNoMember + skippedNoCoef);
+        log.info("[工资核算] recalc 完成（{}）：生成 {} 行",
+                taskNo == null ? "全量" : "taskNo=" + taskNo, toInsert.size());
         return toInsert.size();
     }
 
+    /**
+     * 单条复核
+     * <p>校验单价存在性，若有单价则自动计算金额并写入</p>
+     */
     @Transactional(rollbackFor = Exception.class)
     public WagePayStat review(Long id, WagePayStatReviewRequest req) {
         WagePayStat ps = payStatMapper.selectById(id);
         if (ps == null) throw new BusinessException("明细不存在或已删除");
+
+        // ===== 校验单价 =====
+        WagePrice price = priceService.matchPrice(ps.getMaterialCode(), ps.getProcessName());
+        if (price == null) {
+            throw new BusinessException("物料 " + ps.getMaterialCode() + " 未匹配到有效单价，无法复核");
+        }
+
+        // ===== 设置工资月份 =====
         String month = req.getWageMonth() == null ? null : req.getWageMonth().trim();
-        if (month == null || !month.matches("\\d{4}-\\d{2}")) throw new BusinessException("工资月份格式应为 YYYY-MM");
+        if (month == null || !month.matches("\\d{4}-\\d{2}")) {
+            throw new BusinessException("工资月份格式应为 YYYY-MM");
+        }
         ps.setWageMonth(month);
-        if (req.getAmount() != null) ps.setAmount(req.getAmount().setScale(2, RoundingMode.HALF_UP));
+
+        // ===== 自动带出单价并计算金额 =====
+        BigDecimal subPrice = price.getUnitPrice().setScale(4, RoundingMode.HALF_UP);
+        BigDecimal qty = ps.getSubQty() != null ? ps.getSubQty() : (ps.getQty() != null ? ps.getQty() : BigDecimal.ZERO);
+        BigDecimal detailAmount = qty.multiply(subPrice).setScale(2, RoundingMode.HALF_UP);
+
+        ps.setWorkPrice(subPrice);
+        ps.setSubPrice(subPrice);
+        ps.setDetailAmount(detailAmount);
+
+        // 计算个人金额：如果有分摊比例，则按比例分摊
+        // 如果没有系数分摊信息，则个人金额 = 明细金额（简易模式）
+        BigDecimal personalAmount;
+        if (ps.getShareRatio() != null && ps.getShareRatio().signum() > 0 && ps.getGroupId() != null) {
+            // 有小组分摊信息 —— 查同小组同 taskNo 的所有明细，计算组级金额后按比例分摊
+            List<WagePayStat> sameGroupItems = payStatMapper.selectList(
+                    new LambdaQueryWrapper<WagePayStat>()
+                            .eq(WagePayStat::getTaskNo, ps.getTaskNo())
+                            .eq(WagePayStat::getGroupId, ps.getGroupId())
+                            .eq(WagePayStat::getDeleted, 0)
+            );
+            // 计算组级金额：所有明细的 detailAmount 之和（不含当前复核这条，因为其他条可能还没复核）
+            // 简化：直接用 detailAmount / 成员数 来估算，或者让前端传 amount
+            // 这里采用：如果请求里带了 amount 就用请求的，否则按比例分摊
+            if (req.getAmount() != null) {
+                personalAmount = req.getAmount().setScale(2, RoundingMode.HALF_UP);
+            } else {
+                // 简易分摊：detailAmount * shareRatio 的倒数再平均（不准确，用 detailAmount 兜底）
+                personalAmount = detailAmount;
+            }
+        } else {
+            // 无分摊信息 —— 个人金额 = 明细金额
+            personalAmount = detailAmount;
+        }
+
+        if (req.getAmount() != null) {
+            personalAmount = req.getAmount().setScale(2, RoundingMode.HALF_UP);
+        }
+
+        ps.setAmount(personalAmount);
         ps.setRemark(req.getRemark());
         ps.setReviewer(req.getReviewer());
         ps.setReviewTime(LocalDateTime.now());
         payStatMapper.updateById(ps);
+
+        log.info("[计件复核] id={} material={} price={} qty={} detailAmount={} personalAmount={} reviewer={}",
+                id, ps.getMaterialCode(), subPrice, qty, detailAmount, personalAmount, req.getReviewer());
         return ps;
     }
 

@@ -6,11 +6,9 @@ import com.enterprise.brain.task.wage.dto.WageReportRowVO;
 import com.enterprise.brain.task.wage.dto.WageStaffVO;
 import com.enterprise.brain.task.wage.entity.WageGroup;
 import com.enterprise.brain.task.wage.entity.WagePayStat;
-import com.enterprise.brain.task.wage.entity.WagePrice;
 import com.enterprise.brain.task.wage.entity.WageReportDone;
 import com.enterprise.brain.task.wage.mapper.WageGroupMapper;
 import com.enterprise.brain.task.wage.mapper.WagePayStatMapper;
-import com.enterprise.brain.task.wage.mapper.WagePriceMapper;
 import com.enterprise.brain.task.wage.mapper.WageReportDoneMapper;
 import com.enterprise.brain.task.wage.mapper.WageStaffExtMapper;
 import jakarta.annotation.Resource;
@@ -50,12 +48,12 @@ public class WageReportService {
     private WageReportDoneMapper reportDoneMapper;
 
     /**
-     * 一键报工（新方案：完全基于汇报单 → 物料 → 单价 → 小组 → 计件复核）
-     *
+     * 一键报工（新方案）：
      * 1. 查金蝶 PRD_MORPT 汇报单明细（物料编码 + 数量 + 车间）
-     * 2. 每条物料按 materialCode 匹配单价工序资料 → 拿到单价 & 工序名
+     * 2. 每条物料按 materialCode 匹配工序名（从 wage_price 取，如果没配则归为"未指定工序"）
      * 3. 按工序名匹配 wage_group（defaultProcess）→ 拿到小组 + 组员
-     * 4. 组员按系数分摊，生成计件复核 paystat 记录
+     * 4. 组员拆分生成计件复核 paystat 记录 —— **不参与工价计算，单价/金额字段全部置空**
+     * 5. 单价由复核时根据物料编码动态匹配带出
      *
      * @param billNo   汇报单编号
      * @param operator 操作人
@@ -82,29 +80,19 @@ public class WageReportService {
         }
         log.info("[一键报工] 汇报单 {} 明细 {} 条: materialCode+qty+workshop", billNo, rows.size());
 
-        // ===== Step 2: 每条按物料匹配单价 =====
-        // 同时按 工序名 分组 —— 相同工序的条目合并算 groupAmount
+        // ===== Step 2: 每条物料按 materialCode 匹配工序名（用于后续匹配小组） =====
+        // 不查单价，单价在复核环节动态匹配
         Map<String, List<WageReportRowVO>> byProcess = new HashMap<>();
-        List<String> noPriceMaterials = new ArrayList<>();
-
         for (WageReportRowVO row : rows) {
-            WagePrice price = priceService.matchPrice(row.getMaterialCode(), null);
-            if (price == null) {
-                noPriceMaterials.add(row.getMaterialCode());
-                log.warn("[一键报工] 物料 {} 未匹配到单价工序资料，跳过", row.getMaterialCode());
-                continue;
+            String proc = priceService.matchProcessName(row.getMaterialCode());
+            if (proc == null || proc.isEmpty()) {
+                proc = "未指定工序";
             }
-            // 工序名 = wage_price.processName（单价里维护的工序）；没填就用物料分组
-            String proc = price.getProcessName() == null || price.getProcessName().isEmpty()
-                    ? "未指定工序" : price.getProcessName();
             byProcess.computeIfAbsent(proc, k -> new ArrayList<>()).add(row);
         }
 
         if (byProcess.isEmpty()) {
-            throw new BusinessException("所有物料均未匹配到单价工序资料，请先维护单价");
-        }
-        if (!noPriceMaterials.isEmpty()) {
-            log.warn("[一键报工] 以下物料未匹配单价被跳过: {}", noPriceMaterials);
+            throw new BusinessException("汇报单明细为空，无法生成计件复核记录");
         }
 
         // ===== Step 3: 按工序名匹配小组 → 取组员 → 生成 paystat =====
@@ -122,7 +110,7 @@ public class WageReportService {
                     .eq(WageGroup::getDeleted, 0);
             List<WageGroup> matchedGroups = groupMapper.selectList(gw);
             if (matchedGroups.isEmpty()) {
-                // 兜底：没配工序的小组也能用（price.processName 没填时）
+                // 兜底：没配工序的小组也能用
                 gw = new LambdaQueryWrapper<WageGroup>()
                         .eq(WageGroup::getDeleted, 0)
                         .isNull(WageGroup::getDefaultProcess);
@@ -132,7 +120,6 @@ public class WageReportService {
                 log.warn("[一键报工] 工序「{}」无对应人员小组，跳过 {} 条", processName, items.size());
                 continue;
             }
-            // 取第一个匹配的小组（工序名是唯一匹配键）
             WageGroup group = matchedGroups.get(0);
 
             // 3.2 取在职组员
@@ -142,7 +129,7 @@ public class WageReportService {
                 continue;
             }
 
-            // 3.3 计算系数和
+            // 3.3 计算系数和（用于分摊比例记录，但不参与金额计算）
             BigDecimal coefSum = BigDecimal.ZERO;
             for (WageStaffVO m : members) {
                 if (m.getCoef() != null) coefSum = coefSum.add(m.getCoef());
@@ -152,25 +139,13 @@ public class WageReportService {
                 continue;
             }
 
-            // 3.4 组级金额 = Σ(数量 × 单价)
-            BigDecimal groupAmount = BigDecimal.ZERO;
-            List<ItemCalc> calcs = new ArrayList<>();
-            for (WageReportRowVO row : items) {
-                WagePrice price = priceService.matchPrice(row.getMaterialCode(), null);
-                BigDecimal subPrice = price.getUnitPrice().setScale(4, RoundingMode.HALF_UP);
-                BigDecimal qty = row.getReportQty() == null ? BigDecimal.ZERO : row.getReportQty();
-                BigDecimal detailAmount = qty.multiply(subPrice).setScale(2, RoundingMode.HALF_UP);
-                groupAmount = groupAmount.add(detailAmount);
-                calcs.add(new ItemCalc(row, subPrice, detailAmount));
-            }
-
-            // 3.5 生成 paystat 行 = 组员数 × 明细行数（每个组员摊一条明细）
+            // 3.4 生成 paystat 行 = 组员数 × 明细行数（每个组员摊一条明细）
+            // 注意：**不计算任何工价/金额**，这些字段在复核时动态带出
             for (WageStaffVO mem : members) {
                 BigDecimal coef = mem.getCoef() == null ? BigDecimal.ZERO : mem.getCoef();
                 BigDecimal ratio = coef.divide(coefSum, 4, RoundingMode.HALF_UP);
-                BigDecimal personalAmount = groupAmount.multiply(ratio).setScale(2, RoundingMode.HALF_UP);
 
-                for (ItemCalc c : calcs) {
+                for (WageReportRowVO row : items) {
                     WagePayStat ps = new WagePayStat();
                     ps.setWageMonth(month);
                     ps.setTaskNo(billNo);                  // 汇报单编号作为 taskNo 存
@@ -179,18 +154,18 @@ public class WageReportService {
                     ps.setStaffName(mem.getRealName());
                     ps.setStaffNo(mem.getUsername());
                     ps.setJobType(mem.getJobType());
-                    ps.setUnit(c.row.getUnitName());
-                    ps.setWorkPrice(c.price);
-                    ps.setQty(c.row.getReportQty());
-                    ps.setAmount(personalAmount);
+                    ps.setUnit(row.getUnitName());
+                    ps.setWorkPrice(null);                  // 不预填工价
+                    ps.setQty(row.getReportQty());
+                    ps.setAmount(null);                     // 不预填个人金额
                     ps.setStartTime(now);
                     ps.setProcessName(processName);
-                    ps.setMaterialCode(c.row.getMaterialCode());
-                    ps.setSubMaterialName(c.row.getMaterialName());
-                    ps.setSubQty(c.row.getReportQty());
-                    ps.setSubPrice(c.price);
-                    ps.setDetailAmount(c.detailAmount);
-                    ps.setGroupAmount(groupAmount);
+                    ps.setMaterialCode(row.getMaterialCode());
+                    ps.setSubMaterialName(row.getMaterialName());
+                    ps.setSubQty(row.getReportQty());
+                    ps.setSubPrice(null);                   // 不预填子项单价
+                    ps.setDetailAmount(null);               // 不预填明细金额
+                    ps.setGroupAmount(null);                // 不预填组级金额
                     ps.setCoef(coef);
                     ps.setShareRatio(ratio);
                     ps.setEntryUser(operator);
@@ -198,9 +173,9 @@ public class WageReportService {
                     toInsert.add(ps);
                 }
             }
-            log.info("[一键报工] [OK] 工序={} 小组={}({}) 成员={}人 groupAmount={} 生成={}行",
+            log.info("[一键报工] [OK] 工序={} 小组={}({}) 成员={}人 生成={}行（不含工价计算）",
                     processName, group.getGroupName(), group.getId(), members.size(),
-                    groupAmount, members.size() * calcs.size());
+                    members.size() * items.size());
         }
 
         // ===== Step 4: 批量插入 paystat =====
@@ -213,12 +188,10 @@ public class WageReportService {
         done.setBillNo(billNo);
         done.setPaystatCount(toInsert.size());
         done.setOperator(operator);
-        done.setRemark("物料" + rows.size() + "条 → paystat" + toInsert.size() + "条");
+        done.setRemark("物料" + rows.size() + "条 → paystat" + toInsert.size() + "条（无工价，复核时带出）");
         reportDoneMapper.insert(done);
 
-        log.info("[一键报工] 汇报单 {} 完成：生成 {} 条 paystat", billNo, toInsert.size());
+        log.info("[一键报工] 汇报单 {} 完成：生成 {} 条 paystat（待复核带出单价）", billNo, toInsert.size());
         return toInsert.size();
     }
-
-    private record ItemCalc(WageReportRowVO row, BigDecimal price, BigDecimal detailAmount) {}
 }

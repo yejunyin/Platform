@@ -12,13 +12,14 @@
         <el-tab-pane label="汇报单查询" name="query">
           <div class="toolbar">
             <el-input
+              ref="billNoInputRef"
               v-model="query.billNo"
-              placeholder="请输入汇报单编号"
+              placeholder="扫码或输入汇报单编号，回车自动报工"
               clearable
               class="ipt kw"
-              @keyup.enter="load"
+              @keyup.enter="onScanOrEnter"
             />
-            <el-button class="btn-primary" :loading="loading" @click="load">查询</el-button>
+            <el-button class="btn-primary" :loading="loading" @click="load">仅查询</el-button>
             <el-button class="btn-success" :disabled="rows.length === 0 || reporting" :loading="reporting" @click="onOneClickReport">
               一键报工
             </el-button>
@@ -56,6 +57,61 @@
 
           <el-empty v-else-if="searched && !loading" description="未查询到该汇报单，请确认编号是否正确" />
           <el-empty v-else description="请输入汇报单编号后点击查询" />
+
+          <!-- 当天报工历史（默认展示） -->
+          <div class="today-history">
+            <div class="today-title">
+              <span>今日报工（{{ todayStr }}）</span>
+              <span class="count-tag">{{ todayHistoryRows.length }} 张</span>
+            </div>
+            <el-table :data="todayHistoryRows" v-loading="todayHistoryLoading" border stripe class="data-table" max-height="280">
+              <el-table-column label="汇报单编号" min-width="180">
+                <template #default="{ row }">
+                  <span class="bill-no" @click="viewInQuery(row.billNo)">{{ row.billNo }}</span>
+                </template>
+              </el-table-column>
+
+              <el-table-column label="物料编码" min-width="200">
+                <template #default="{ row }">
+                  <template v-if="row.materialCodes && row.materialCodes.length > 0">
+                    <div class="mat-names">
+                      <span v-for="(code, i) in row.materialCodes" :key="code" class="mat-name-item">
+                        {{ code }}
+                      </span>
+                    </div>
+                  </template>
+                  <span v-else class="mat-empty">—</span>
+                </template>
+              </el-table-column>
+
+              <el-table-column label="物料名称" min-width="240">
+                <template #default="{ row }">
+                  <template v-if="row.materialNames && row.materialNames.length > 0">
+                    <div class="mat-names">
+                      <span v-for="(name, i) in row.materialNames" :key="i" class="mat-name-item">
+                        {{ name || row.materialCodes?.[i] || '' }}
+                      </span>
+                    </div>
+                  </template>
+                  <span v-else class="mat-empty">—</span>
+                </template>
+              </el-table-column>
+
+              <el-table-column label="计件复核条数" prop="paystatCount" width="110" align="right">
+                <template #default="{ row }">{{ row.paystatCount ?? 0 }}</template>
+              </el-table-column>
+              <el-table-column label="操作人" prop="operator" width="100">
+                <template #default="{ row }">{{ row.operator || '—' }}</template>
+              </el-table-column>
+              <el-table-column label="报工时间" prop="createTime" width="170">
+                <template #default="{ row }">{{ row.createTime || '—' }}</template>
+              </el-table-column>
+              <el-table-column label="备注" prop="remark" min-width="200" show-overflow-tooltip>
+                <template #default="{ row }">{{ row.remark || '—' }}</template>
+              </el-table-column>
+            </el-table>
+            <el-empty v-if="!todayHistoryLoading && todayHistoryRows.length === 0" description="今日暂无报工记录" :image-size="60" />
+          </div>
         </el-tab-pane>
 
         <!-- ========== 页签2：历史报工 ========== -->
@@ -136,7 +192,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, computed } from 'vue'
+import { reactive, ref, computed, onMounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   queryReportByBillNo,
@@ -155,6 +211,76 @@ const reporting = ref(false)
 const searched = ref(false)
 const rows = ref<ReportRow[]>([])
 const query = reactive({ billNo: '' })
+const billNoInputRef = ref<InstanceType<typeof import('element-plus').ElInput> | null>(null)
+
+/** 页面加载时自动聚焦扫码输入框，方便扫码枪直接使用 */
+onMounted(() => {
+  nextTick(() => billNoInputRef.value?.focus())
+  loadTodayHistory()
+})
+
+/** 今天的日期字符串 yyyy-MM-dd */
+const todayStr = new Date().toISOString().slice(0, 10)
+
+/** 今日报工历史（默认展示） */
+const todayHistoryLoading = ref(false)
+const todayHistoryRows = ref<ReportHistoryItem[]>([])
+
+async function loadTodayHistory() {
+  todayHistoryLoading.value = true
+  try {
+    const { data } = await queryReportHistory({ createDate: todayStr, pageNum: 1, pageSize: 50 })
+    todayHistoryRows.value = data?.list || []
+  } catch {
+    todayHistoryRows.value = []
+  } finally {
+    todayHistoryLoading.value = false
+  }
+}
+
+/**
+ * 扫码枪/回车触发：查询 → 成功则自动一键报工（跳过确认弹窗）
+ * 手工点"仅查询"按钮则只查不报工
+ */
+async function onScanOrEnter() {
+  const billNo = query.billNo.trim()
+  if (!billNo) return
+  loading.value = true
+  searched.value = true
+  try {
+    const { data } = await queryReportByBillNo(billNo)
+    rows.value = data || []
+    if (rows.value.length === 0) {
+      ElMessage.info('未查询到该汇报单')
+      return
+    }
+    // 查询成功 → 直接自动执行一键报工（静默，无弹窗）
+    await doReportSilently(billNo)
+  } catch (e: any) {
+    ElMessage.error('查询失败：' + (e?.message || e))
+    rows.value = []
+  } finally {
+    loading.value = false
+    // 扫码完成后清空输入框并重新聚焦，准备下一张单
+    query.billNo = ''
+    nextTick(() => billNoInputRef.value?.focus())
+  }
+}
+
+/** 静默一键报工（无确认弹窗，扫码自动流程使用） */
+async function doReportSilently(billNo: string) {
+  reporting.value = true
+  try {
+    const { data } = await doReport(billNo)
+    const count = data?.payStatCount ?? 0
+    ElMessage.success(`自动报工完成：${billNo} → ${count} 条复核明细`)
+    loadTodayHistory()
+  } catch (e: any) {
+    ElMessage.error('自动报工失败：' + (e?.message || e))
+  } finally {
+    reporting.value = false
+  }
+}
 
 // ======== 页签2：历史报工 ========
 const historyLoading = ref(false)
@@ -207,7 +333,7 @@ async function onOneClickReport() {
   if (!billNo) return
   try {
     await ElMessageBox.confirm(
-      `确认对汇报单「${billNo}」执行一键报工？将自动置完工用料明细并生成计件复核记录。`,
+      `确认对汇报单「${billNo}」执行一键报工？将按工序→小组→组员拆分明细，单价在复核环节自动带出。`,
       '一键报工确认',
       { type: 'warning', confirmButtonText: '确认报工', cancelButtonText: '取消' },
     )
@@ -218,7 +344,8 @@ async function onOneClickReport() {
   try {
     const { data } = await doReport(billNo)
     const count = data?.payStatCount ?? 0
-    ElMessage.success(`一键报工完成，生成 ${count} 条计件复核记录`)
+    ElMessage.success(`一键报工完成，生成 ${count} 条计件复核记录（单价复核时自动带出）`)
+    loadTodayHistory()
   } catch (e: any) {
     ElMessage.error('一键报工失败：' + (e?.message || e))
   } finally {
@@ -381,6 +508,33 @@ function onTabChange(name: string | number) {
 }
 .mat-empty {
   color: $text-secondary;
+}
+
+/* 今日报工历史 */
+.today-history {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed $border-light;
+}
+.today-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: $text-primary;
+}
+.count-tag {
+  padding: 1px 10px;
+  font-size: 12px;
+  border-radius: 10px;
+  background: rgba(64, 158, 255, 0.12);
+  color: var(--el-color-primary);
+}
+.compact :deep(.el-table__cell) {
+  padding: 3px 0;
+  font-size: 12px;
 }
 
 .pagination {

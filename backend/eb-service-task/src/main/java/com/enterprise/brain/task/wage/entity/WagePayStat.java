@@ -106,6 +106,14 @@ public class WagePayStat implements Serializable {
     @Schema(description = "工资单号（关联 wage_record，审核后绑定；NULL 表示未绑定，属于待审核新批次）")
     private String wageNo;
 
+    @Schema(description = "是否有对应单价（列表查询时动态匹配返回，非持久化）")
+    @TableField(exist = false)
+    private Boolean hasPrice;
+
+    @Schema(description = "复核时自动带出的单价（列表查询时动态匹配返回，非持久化）")
+    @TableField(exist = false)
+    private BigDecimal autoPrice;
+
     private Integer deleted;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

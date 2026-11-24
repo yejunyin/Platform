@@ -56,6 +56,6 @@ export function doReport(billNo: string, operator?: string) {
 }
 
 /** 历史报工记录分页查询 */
-export function queryReportHistory(params: { keyword?: string; pageNum?: number; pageSize?: number }) {
+export function queryReportHistory(params: { keyword?: string; createDate?: string; pageNum?: number; pageSize?: number }) {
   return request.get<unknown, R<PageVO<ReportHistoryItem>>>(`${BASE}/history`, { params })
 }

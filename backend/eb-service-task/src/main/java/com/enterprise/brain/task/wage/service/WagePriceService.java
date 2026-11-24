@@ -77,6 +77,29 @@ public class WagePriceService {
     }
 
     /**
+     * 按物料代码匹配工序名（用于一键报工时按工序名归组分派小组）
+     *
+     * @param materialCode 物料代码
+     * @return 工序名；无匹配返回 null
+     */
+    public String matchProcessName(String materialCode) {
+        if (materialCode == null || materialCode.trim().isEmpty()) return null;
+        String code = materialCode.trim();
+        java.time.LocalDate today = java.time.LocalDate.now();
+
+        LambdaQueryWrapper<WagePrice> qw = new LambdaQueryWrapper<WagePrice>()
+                .eq(WagePrice::getMaterialCode, code)
+                .eq(WagePrice::getStatus, "启用")
+                .isNotNull(WagePrice::getProcessName)
+                .and(w -> w.isNull(WagePrice::getEffectiveDate).or().le(WagePrice::getEffectiveDate, today))
+                .and(w -> w.isNull(WagePrice::getExpiryDate).or().ge(WagePrice::getExpiryDate, today))
+                .orderByDesc(WagePrice::getEffectiveDate)
+                .orderByDesc(WagePrice::getId);
+        List<WagePrice> list = priceMapper.selectList(qw);
+        return list.isEmpty() ? null : list.get(0).getProcessName();
+    }
+
+    /**
      * 按 物料代码（+可选工序）匹配当前有效单价
      * 匹配策略：先 物料+工序 精确匹配；失败再 仅物料 匹配（物料对应唯一单价）
      *

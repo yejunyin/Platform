@@ -57,15 +57,24 @@ public class WageReportController {
 
     /**
      * 历史报工记录分页查询（附带物料编码/名称聚合信息）
+     * @param createDate 可选，按创建日期（yyyy-MM-dd）筛选当天记录
      */
     @GetMapping("/history")
     public Result<PageVO<WageReportDone>> history(@RequestParam(required = false) String keyword,
+                                                  @RequestParam(required = false) String createDate,
                                                   @RequestParam(defaultValue = "1") int pageNum,
                                                   @RequestParam(defaultValue = "20") int pageSize) {
         LambdaQueryWrapper<WageReportDone> wrapper = new LambdaQueryWrapper<WageReportDone>()
                 .orderByDesc(WageReportDone::getCreateTime);
         if (keyword != null && !keyword.trim().isEmpty()) {
             wrapper.like(WageReportDone::getBillNo, keyword.trim());
+        }
+        if (createDate != null && !createDate.trim().isEmpty()) {
+            java.time.LocalDate d = java.time.LocalDate.parse(createDate.trim());
+            java.time.LocalDateTime start = d.atStartOfDay();
+            java.time.LocalDateTime end = d.plusDays(1).atStartOfDay();
+            wrapper.ge(WageReportDone::getCreateTime, start)
+                   .lt(WageReportDone::getCreateTime, end);
         }
         List<WageReportDone> all = reportDoneMapper.selectList(wrapper);
 

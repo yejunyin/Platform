@@ -125,6 +125,10 @@ export interface WagePayStat {
   reviewTime?: string
   entryUser?: string
   remark?: string
+  /** 是否有对应单价（列表查询时动态匹配返回，非持久化） */
+  hasPrice?: boolean
+  /** 复核时自动带出的单价（列表查询时动态匹配返回，非持久化） */
+  autoPrice?: number
 }
 
 /** 工资汇总行 */

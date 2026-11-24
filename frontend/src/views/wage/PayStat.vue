@@ -4,7 +4,7 @@
       <div class="industrial-panel__title">
         <span class="industrial-panel__bar" />
         计件复核
-        <span class="crud-tip">明细按「任务单 × 用料 × 成员」自动生成，工资月份按开工时间归集；重算为全量删旧重建</span>
+        <span class="crud-tip">明细按「生产汇报单 × 物料 × 成员」生成；单价根据物料自动匹配，无单价无法复核</span>
       </div>
 
       <div class="toolbar">
@@ -43,6 +43,16 @@
         @selection-change="onSelectionChange"
       >
         <el-table-column type="selection" width="42" reserve-selection />
+        <el-table-column label="单价状态" width="90" fixed>
+          <template #default="{ row }">
+            <el-tag v-if="row.hasPrice === true" type="success" size="small" effect="plain">
+              有单价
+            </el-tag>
+            <el-tag v-else type="danger" size="small" effect="plain">
+              无单价
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="工资月份" prop="wageMonth" width="90" fixed />
         <el-table-column label="生产任务单号" prop="taskNo" width="150" fixed />
         <el-table-column label="小组" prop="groupName" width="110">
@@ -55,6 +65,12 @@
         </el-table-column>
         <el-table-column label="单位" prop="unit" width="60">
           <template #default="{ row }">{{ row.unit || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="自动单价" width="100" align="right">
+          <template #default="{ row }">
+            <span v-if="row.hasPrice" class="auto-price">{{ fmt(row.autoPrice, 4) }}</span>
+            <span v-else class="muted">—</span>
+          </template>
         </el-table-column>
         <el-table-column label="工价" prop="workPrice" width="90" align="right" sortable>
           <template #default="{ row }">{{ fmt(row.workPrice, 4) }}</template>
@@ -109,10 +125,19 @@
         <el-table-column label="备注" prop="remark" min-width="140">
           <template #default="{ row }">{{ row.remark || '—' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="80" fixed="right">
+        <el-table-column label="操作" width="100" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="!row.reviewer" link type="primary" @click="openReview(row as WagePayStat)">复核</el-button>
-            <span v-else class="muted">已复核</span>
+            <template v-if="row.reviewer">
+              <span class="muted">已复核</span>
+            </template>
+            <template v-else-if="row.hasPrice === false">
+              <el-tooltip content="该物料无对应单价，无法复核" placement="top">
+                <el-button link type="info" disabled>复核</el-button>
+              </el-tooltip>
+            </template>
+            <template v-else>
+              <el-button link type="primary" @click="openReview(row as WagePayStat)">复核</el-button>
+            </template>
           </template>
         </el-table-column>
       </el-table>
@@ -129,19 +154,37 @@
     </div>
 
     <!-- 单条复核 -->
-    <el-dialog v-model="reviewDialog.visible" title="计件明细复核" width="460px" append-to-body>
-      <el-form label-width="100px">
+    <el-dialog v-model="reviewDialog.visible" title="计件明细复核" width="500px" append-to-body>
+      <el-form label-width="110px">
         <el-form-item label="任务单号">
           <el-input :model-value="reviewDialog.taskNo" disabled />
         </el-form-item>
         <el-form-item label="员工">
           <el-input :model-value="`${reviewDialog.staffName}（${reviewDialog.staffNo}）`" disabled />
         </el-form-item>
+        <el-form-item label="物料">
+          <el-input :model-value="`${reviewDialog.materialCode || ''} ${reviewDialog.materialName || ''}`" disabled />
+        </el-form-item>
+        <el-form-item label="自动匹配单价">
+          <el-input :model-value="reviewDialog.autoPrice ? Number(reviewDialog.autoPrice).toFixed(4) : '—'" disabled>
+            <template v-if="reviewDialog.autoPrice" #append>元/{{ reviewDialog.unit || '件' }}</template>
+          </el-input>
+        </el-form-item>
+        <el-form-item label="数量">
+          <el-input :model-value="reviewDialog.subQty != null ? Number(reviewDialog.subQty).toFixed(2) : '—'" disabled />
+        </el-form-item>
+        <el-form-item label="明细金额（自动计算）">
+          <el-input :model-value="calcDetailAmount.toFixed(2)" disabled />
+        </el-form-item>
         <el-form-item label="工资月份" required>
           <el-date-picker v-model="reviewDialog.wageMonth" type="month" value-format="YYYY-MM" placeholder="选择月份" class="full" />
         </el-form-item>
         <el-form-item label="个人金额">
           <el-input-number v-model="reviewDialog.amount" :min="0" :step="0.01" :precision="2" class="full" />
+          <div class="form-tip" v-if="reviewDialog.shareRatio">
+            小组分摊比例 {{ (Number(reviewDialog.shareRatio) * 100).toFixed(2) }}%，
+            建议金额 = 明细金额×比例
+          </div>
         </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="reviewDialog.remark" type="textarea" :rows="2" />
@@ -210,7 +253,7 @@ const pageNum = ref(1)
 const pageSize = ref(50)
 const query = reactive({ month: '', groupId: undefined as string | undefined, keyword: '', reviewStatus: 'unreviewed' as '' | 'reviewed' | 'unreviewed' })
 
-const selected = reactive(new Set<number>())
+const selected = reactive(new Set<string>())
 
 const pageRows = computed(() => {
   const from = (pageNum.value - 1) * pageSize.value
@@ -223,9 +266,21 @@ const reviewDialog = reactive({
   taskNo: '',
   staffName: '',
   staffNo: '',
+  materialCode: '',
+  materialName: '',
+  unit: '',
+  autoPrice: null as number | null,
+  subQty: null as number | null,
   wageMonth: '',
   amount: 0,
   remark: '',
+  shareRatio: null as number | null,
+})
+
+const calcDetailAmount = computed(() => {
+  const price = reviewDialog.autoPrice ?? 0
+  const qty = reviewDialog.subQty ?? 0
+  return Number((price * qty).toFixed(2))
 })
 
 const batchDialog = reactive({ visible: false, wageMonth: '', remark: '' })
@@ -278,12 +333,25 @@ async function onRecalc() {
 }
 
 function openReview(row: WagePayStat) {
+  // 防御性检查：无单价不允许复核
+  if (row.hasPrice === false || row.autoPrice == null) {
+    ElMessage.error('该物料无对应单价，无法复核')
+    return
+  }
   reviewDialog.id = row.id
   reviewDialog.taskNo = row.taskNo
   reviewDialog.staffName = row.staffName
   reviewDialog.staffNo = row.staffNo
-  reviewDialog.wageMonth = row.wageMonth
-  reviewDialog.amount = Number(row.amount ?? 0)
+  reviewDialog.materialCode = row.materialCode || ''
+  reviewDialog.materialName = row.subMaterialName || ''
+  reviewDialog.unit = row.unit || ''
+  reviewDialog.autoPrice = row.autoPrice ?? null
+  reviewDialog.subQty = row.subQty ?? row.qty ?? null
+  reviewDialog.wageMonth = row.wageMonth || ''
+  reviewDialog.shareRatio = row.shareRatio ?? null
+  // 默认个人金额 = 明细金额（自动计算值）
+  const defaultAmount = Number(((row.autoPrice ?? 0) * (row.subQty ?? row.qty ?? 0)).toFixed(2))
+  reviewDialog.amount = row.amount != null ? Number(row.amount) : defaultAmount
   reviewDialog.remark = row.remark || ''
   reviewDialog.visible = true
 }
@@ -301,7 +369,7 @@ async function confirmReview() {
       remark: reviewDialog.remark || undefined,
       reviewer: currentName,
     })
-    ElMessage.success('复核完成')
+    ElMessage.success('复核完成，单价已自动带出并计算')
     reviewDialog.visible = false
     load()
   } finally {
@@ -367,8 +435,18 @@ async function confirmBatch() {
   color: $warning-color;
   font-weight: 700;
 }
+.auto-price {
+  color: var(--el-color-primary);
+  font-weight: 600;
+}
 .muted {
   color: #909399;
   font-size: 12px;
+}
+.form-tip {
+  margin-top: 4px;
+  font-size: 12px;
+  color: $text-secondary;
+  line-height: 1.4;
 }
 </style>
