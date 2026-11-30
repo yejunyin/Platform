@@ -91,10 +91,11 @@ public class WageReportController {
         if (!billNos.isEmpty()) {
             LambdaQueryWrapper<WagePayStat> psWrapper = new LambdaQueryWrapper<WagePayStat>()
                     .in(WagePayStat::getTaskNo, billNos)
-                    .select(WagePayStat::getTaskNo, WagePayStat::getMaterialCode, WagePayStat::getSubMaterialName);
+                    .select(WagePayStat::getTaskNo, WagePayStat::getMaterialCode,
+                            WagePayStat::getSubMaterialName, WagePayStat::getQty);
             List<WagePayStat> stats = payStatMapper.selectList(psWrapper);
 
-            // 按 taskNo 分组 → 去重收集 materialCode / subMaterialName（保持首次出现顺序）
+            // 按 taskNo 分组 → 去重收集 materialCode / subMaterialName / qty（保持首次出现顺序）
             Map<String, List<WagePayStat>> byBillNo = stats.stream()
                     .collect(Collectors.groupingBy(WagePayStat::getTaskNo));
 
@@ -102,16 +103,28 @@ public class WageReportController {
                 List<WagePayStat> related = byBillNo.get(done.getBillNo());
                 if (related == null || related.isEmpty()) continue;
 
-                // 保持 code 与 name 一一对应：按 code 去重
-                Map<String, String> codeToName = new LinkedHashMap<>();
+                // 保持 code 与 name / qty 一一对应：按 code 去重，保留首次出现的数量
+                Map<String, Object[]> codeToInfo = new LinkedHashMap<>();
                 for (WagePayStat ps : related) {
                     String code = ps.getMaterialCode();
-                    if (code != null && !code.isBlank() && !codeToName.containsKey(code)) {
-                        codeToName.put(code, ps.getSubMaterialName());
+                    if (code != null && !code.isBlank() && !codeToInfo.containsKey(code)) {
+                        codeToInfo.put(code, new Object[]{
+                                ps.getSubMaterialName(),
+                                ps.getQty() != null ? ps.getQty() : java.math.BigDecimal.ZERO
+                        });
                     }
                 }
-                done.setMaterialCodes(new ArrayList<>(codeToName.keySet()));
-                done.setMaterialNames(new ArrayList<>(codeToName.values()));
+                List<String> codes = new ArrayList<>();
+                List<String> names = new ArrayList<>();
+                List<java.math.BigDecimal> qtys = new ArrayList<>();
+                for (Map.Entry<String, Object[]> e : codeToInfo.entrySet()) {
+                    codes.add(e.getKey());
+                    names.add((String) e.getValue()[0]);
+                    qtys.add((java.math.BigDecimal) e.getValue()[1]);
+                }
+                done.setMaterialCodes(codes);
+                done.setMaterialNames(names);
+                done.setMaterialQtys(qtys);
             }
         }
 

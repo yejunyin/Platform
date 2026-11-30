@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -47,4 +48,8 @@ public class WageReportDone implements Serializable {
     /** 物料名称列表（去重，非持久化，与 materialCodes 一一对应） */
     @TableField(exist = false)
     private List<String> materialNames;
+
+    /** 产品数量列表（非持久化，与 materialCodes/materialNames 一一对应，按物料去重后取原始数量） */
+    @TableField(exist = false)
+    private List<BigDecimal> materialQtys;
 }

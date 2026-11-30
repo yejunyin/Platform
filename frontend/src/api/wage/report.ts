@@ -31,6 +31,8 @@ export interface ReportHistoryItem {
   materialCodes?: string[]
   /** 物料名称列表（与 materialCodes 一一对应） */
   materialNames?: string[]
+  /** 产品数量列表（与 materialCodes/materialNames 一一对应） */
+  materialQtys?: number[]
 }
 
 /** 分页结果 */

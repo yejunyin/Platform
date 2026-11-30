@@ -97,6 +97,19 @@
                 </template>
               </el-table-column>
 
+              <el-table-column label="产品数量" width="110" align="right">
+                <template #default="{ row }">
+                  <template v-if="row.materialQtys && row.materialQtys.length > 0">
+                    <div class="mat-names">
+                      <span v-for="(qty, i) in row.materialQtys" :key="i" class="mat-name-item">
+                        {{ fmt(qty) }}
+                      </span>
+                    </div>
+                  </template>
+                  <span v-else class="mat-empty">—</span>
+                </template>
+              </el-table-column>
+
               <el-table-column label="计件复核条数" prop="paystatCount" width="110" align="right">
                 <template #default="{ row }">{{ row.paystatCount ?? 0 }}</template>
               </el-table-column>
@@ -161,6 +174,19 @@
               </template>
             </el-table-column>
 
+            <el-table-column label="产品数量" width="110" align="right">
+              <template #default="{ row }">
+                <template v-if="row.materialQtys && row.materialQtys.length > 0">
+                  <div class="mat-names">
+                    <span v-for="(qty, i) in row.materialQtys" :key="i" class="mat-name-item">
+                      {{ fmt(qty) }}
+                    </span>
+                  </div>
+                </template>
+                <span v-else class="mat-empty">—</span>
+              </template>
+            </el-table-column>
+
             <el-table-column label="计件复核条数" prop="paystatCount" width="110" align="right">
               <template #default="{ row }">{{ row.paystatCount ?? 0 }}</template>
             </el-table-column>
@@ -192,7 +218,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, computed, onMounted, nextTick } from 'vue'
+import { reactive, ref, computed, watch, onMounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   queryReportByBillNo,
@@ -213,10 +239,23 @@ const rows = ref<ReportRow[]>([])
 const query = reactive({ billNo: '' })
 const billNoInputRef = ref<InstanceType<typeof import('element-plus').ElInput> | null>(null)
 
+/** 强制让扫码输入框获得焦点（连续 nextTick 兜底，应对 el-tabs 延迟渲染） */
+function focusInput() {
+  nextTick(() => {
+    billNoInputRef.value?.focus()
+    nextTick(() => billNoInputRef.value?.focus())
+  })
+}
+
 /** 页面加载时自动聚焦扫码输入框，方便扫码枪直接使用 */
 onMounted(() => {
-  nextTick(() => billNoInputRef.value?.focus())
+  focusInput()
   loadTodayHistory()
+})
+
+/** 切回「汇报单查询」页签时，自动聚焦扫码输入框 */
+watch(activeTab, (tab) => {
+  if (tab === 'query') focusInput()
 })
 
 /** 今天的日期字符串 yyyy-MM-dd */
@@ -263,7 +302,7 @@ async function onScanOrEnter() {
     loading.value = false
     // 扫码完成后清空输入框并重新聚焦，准备下一张单
     query.billNo = ''
-    nextTick(() => billNoInputRef.value?.focus())
+    focusInput()
   }
 }
 
@@ -385,8 +424,11 @@ function viewInQuery(billNo?: string) {
   if (!billNo) return
   query.billNo = billNo
   activeTab.value = 'query'
-  // 等待页签切换后再查询
-  setTimeout(load, 50)
+  // 等待页签切换后再查询 + 重新聚焦扫码框
+  setTimeout(() => {
+    load()
+    focusInput()
+  }, 50)
 }
 
 /** 切换页签时加载历史数据（仅首次） */
