@@ -23,6 +23,8 @@ import com.enterprise.brain.task.mapper.DbMaterialCallMapper;
 import com.enterprise.brain.task.mapper.DbMaterialReasonMapper;
 import com.enterprise.brain.task.service.KingdeeService;
 import com.enterprise.brain.task.service.MaterialMessageService;
+import com.enterprise.brain.task.service.MaterialPrintService;
+import com.enterprise.brain.task.service.MaterialPrintService.PrintResult;
 import com.enterprise.brain.task.service.MaterialReturnService;
 import com.enterprise.brain.task.service.WmsService;
 import jakarta.annotation.Resource;
@@ -83,6 +85,8 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
     private DbMaterialCallBatchMapper batchMapper;
     @Resource
     private DbMaterialReasonMapper reasonMapper;
+    @Resource
+    private MaterialPrintService materialPrintService;
 
     // ==================================================================
     // 接口1：获取生产订单信息
@@ -569,6 +573,18 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
                 "补退料申请 " + call.getCallNo() + " 已审核通过\n\n金蝶退料单号：" + erpBillNo
                         + "\n金蝶补料单号：" + erpFeedBillNo);
 
+        // ===== M6.5 自动触发标签打印（失败不阻断主流程） =====
+        try {
+            List<DbMaterialCallItem> printItems = itemMapper.selectByCallId(call.getId());
+            List<DbMaterialCallBatch> printBatches = batchMapper.selectByCallId(call.getId());
+            if (!printBatches.isEmpty()) {
+                PrintResult pr = materialPrintService.printReturnLabels(call, printItems, printBatches);
+                log.info("[补退料] 申请{}自动打印结果: {}", call.getCallNo(), pr);
+            }
+        } catch (Exception pe) {
+            log.error("[补退料] 申请{}自动打印异常（忽略，不影响主流程）: {}", call.getCallNo(), pe.getMessage(), pe);
+        }
+
         // ===== M7 WMS 出库申请 + 收尾 =====
         return finishWmsAndComplete(call.getId());
     }
@@ -656,6 +672,21 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
             throw new IllegalArgumentException(result.getMsg());
         }
         return result.getData();
+    }
+
+    // ==================================================================
+    // 接口12：手动重新打印退料单标签
+    // ==================================================================
+
+    @Override
+    public PrintResult reprintPrint(String id) {
+        DbMaterialCall call = mustGetCall(id);
+        List<DbMaterialCallItem> items = itemMapper.selectByCallId(id);
+        List<DbMaterialCallBatch> batches = batchMapper.selectByCallId(id);
+        if (batches == null || batches.isEmpty()) {
+            throw new IllegalArgumentException("该申请单无批次数据，无法打印标签（批次匹配可能未执行）");
+        }
+        return materialPrintService.printReturnLabels(call, items, batches);
     }
 
     // ==================================================================

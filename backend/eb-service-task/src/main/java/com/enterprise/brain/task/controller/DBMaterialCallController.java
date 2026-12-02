@@ -10,6 +10,7 @@ import com.enterprise.brain.task.dto.response.OrderInfoDTO;
 import com.enterprise.brain.task.dto.response.OrderMaterialsDTO;
 import com.enterprise.brain.task.dto.response.QcStaffDTO;
 import com.enterprise.brain.task.service.MaterialReturnService;
+import com.enterprise.brain.task.service.MaterialPrintService.PrintResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -151,6 +152,15 @@ public class DBMaterialCallController {
             @Parameter(description = "申请单ID", required = true) @RequestParam("id") String id,
             @Parameter(description = "操作人工号") @RequestParam(value = "username", required = false) String username) {
         return ok(() -> materialReturnService.retryWmsOrder(id, username));
+    }
+
+    // ==================== 接口12：手动重新打印退料单标签 ====================
+
+    @PostMapping("/reprintPrint")
+    @Operation(summary = "手动重新打印退料单标签", description = "不限制状态，只要有批次数据即可重新推送打印机任务；返回打印机原始响应")
+    public MaterialResult<PrintResult> reprintPrint(
+            @Parameter(description = "申请单ID", required = true) @RequestParam("id") String id) {
+        return ok(() -> materialReturnService.reprintPrint(id));
     }
 
     // ==================== 内部工具 ====================

@@ -9,6 +9,7 @@ import com.enterprise.brain.task.dto.response.MaterialResult;
 import com.enterprise.brain.task.dto.response.OrderInfoDTO;
 import com.enterprise.brain.task.dto.response.OrderMaterialsDTO;
 import com.enterprise.brain.task.dto.response.QcStaffDTO;
+import com.enterprise.brain.task.service.MaterialPrintService.PrintResult;
 
 import java.util.List;
 import java.util.Map;
@@ -52,4 +53,9 @@ public interface MaterialReturnService {
 
     /** 接口11：重试生成WMS出库申请（状态41） */
     MaterialCallOpResultDTO retryWmsOrder(String id, String username);
+
+    /**
+     * 手动重新打印退料单标签（不限制状态，只要有批次数据即可）
+     */
+    PrintResult reprintPrint(String id);
 }

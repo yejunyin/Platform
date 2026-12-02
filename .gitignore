@@ -6,6 +6,7 @@ backend/eb-gateway/bin/
 backend/eb-common/bin/
 backend/.tools/
 backend/.vscode/
+.vscode/
 .trae/
 .screenshots/
 .tools/

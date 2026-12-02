@@ -20,6 +20,7 @@ public class MaterialProperties {
 
     private Wms wms = new Wms();
     private DingTalk dingTalk = new DingTalk();
+    private Print print = new Print();
 
     /** 补退料允许的生产订单状态（金蝶FStatus，逗号分隔；3下达 4开工） */
     private String allowMoStatus = "2,3,4";
@@ -65,5 +66,26 @@ public class MaterialProperties {
         /** 是否启用；未配置webhook时降级为日志 */
         private boolean enabled = false;
         private String webhook = "";
+    }
+
+    /**
+     * 退料单标签打印机配置（BarTender Integration API）
+     */
+    @Data
+    public static class Print {
+        /** 是否启用自动打印（质检审核通过后触发） */
+        private boolean enabled = true;
+        /** BarTender Integration 接口 URL */
+        private String url = "http://192.168.1.236/Integration/数据库/Execute";
+        /** 打印机名称（BarTender 内配置的打印机名） */
+        private String printer = "TSC TTP-244 Pro金工";
+        /** BarTender 标签模板 .btw 文件完整路径 */
+        private String format = "C:\\Users\\Administrator\\Documents\\BarTender\\BarTender Documents\\材料库标签.btw";
+        /** 每次打印份数 */
+        private int copies = 1;
+        private int connectTimeoutMs = 5000;
+        private int readTimeoutMs = 15000;
+        /** JobName 前缀（BarTender 任务名） */
+        private String jobNamePrefix = "ReturnLabel_";
     }
 }
