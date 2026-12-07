@@ -576,13 +576,40 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
         // ===== M6.5 自动触发标签打印（失败不阻断主流程） =====
         try {
             List<DbMaterialCallItem> printItems = itemMapper.selectByCallId(call.getId());
-            List<DbMaterialCallBatch> printBatches = batchMapper.selectByCallId(call.getId());
+            List<DbMaterialCallBatch> allBatches = batchMapper.selectByCallId(call.getId());
+            List<DbMaterialCallBatch> printBatches = allBatches.stream()
+                    .filter(b -> "102".equals(b.getStockOrg()))
+                    .collect(Collectors.toList());
             if (!printBatches.isEmpty()) {
                 PrintResult pr = materialPrintService.printReturnLabels(call, printItems, printBatches);
-                log.info("[补退料] 申请{}自动打印结果: {}", call.getCallNo(), pr);
+                log.info("[补退料] 申请{}自动打印结果(stockOrg=102, 共{}个批次): {}", call.getCallNo(), printBatches.size(), pr);
             }
         } catch (Exception pe) {
             log.error("[补退料] 申请{}自动打印异常（忽略，不影响主流程）: {}", call.getCallNo(), pe.getMessage(), pe);
+        }
+
+        // ===== M6.6 同时推送 PRD_FeedMtrl 到 WMS（仅 stockOrg=102 的批次；失败不阻断主流程） =====
+        try {
+            List<DbMaterialCallItem> wmsItems = itemMapper.selectByCallId(call.getId());
+            List<DbMaterialCallBatch> wmsAllBatches = batchMapper.selectByCallId(call.getId());
+            List<DbMaterialCallBatch> wmsBatches = wmsAllBatches.stream()
+                    .filter(b -> "102".equals(b.getStockOrg()))
+                    .collect(Collectors.toList());
+            if (!wmsBatches.isEmpty()) {
+                FeedBuildResult result = buildFeedEntries(call, wmsItems, wmsBatches);
+                if (!result.feedEntries.isEmpty()) {
+                    wmsService.pushFeedMtrl(call, result.feedEntries,
+                            result.moEntryMap, result.ppbomMap, result.ppbomEntryMap);
+                    log.info("[补退料] 申请{} PRD_FeedMtrl 已推送 WMS (stockOrg=102, feedEntry={})",
+                            call.getCallNo(), result.feedEntries.size());
+                } else {
+                    log.warn("[补退料] 申请{} stockOrg=102 批次共{}个，但 PPBOM 分录均缺失，未推送 PRD_FeedMtrl 到 WMS",
+                            call.getCallNo(), wmsBatches.size());
+                }
+            }
+        } catch (Exception pe) {
+            log.error("[补退料] 申请{} PRD_FeedMtrl 推送 WMS 异常（忽略，不影响主流程）: {}",
+                    call.getCallNo(), pe.getMessage(), pe);
         }
 
         // ===== M7 WMS 出库申请 + 收尾 =====
@@ -686,7 +713,51 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
         if (batches == null || batches.isEmpty()) {
             throw new IllegalArgumentException("该申请单无批次数据，无法打印标签（批次匹配可能未执行）");
         }
-        return materialPrintService.printReturnLabels(call, items, batches);
+        // 自动触发逻辑：只推 stockOrg=102 的批次；手动接口保持与自动一致，便于幂等测试
+        List<DbMaterialCallBatch> filtered = batches.stream()
+                .filter(b -> "102".equals(b.getStockOrg()))
+                .collect(Collectors.toList());
+        if (filtered.isEmpty()) {
+            throw new IllegalArgumentException("该申请单无 stockOrg=102 的批次，跳过打印");
+        }
+        return materialPrintService.printReturnLabels(call, items, filtered);
+    }
+
+    // 接口13：手动推送 PRD_FeedMtrl 到 WMS
+    // ==================================================================
+
+    @Override
+    public Map<String, Object> pushFeedToWms(String id) {
+        DbMaterialCall call = mustGetCall(id);
+        if (call.getErpOrderNo() == null || call.getErpOrderNo().isEmpty()) {
+            throw new IllegalArgumentException("该申请单尚未生成金蝶退料单(ERP_ORDER_NO为空)，无法推送PRD_FeedMtrl到WMS");
+        }
+        List<DbMaterialCallItem> items = itemMapper.selectByCallId(id);
+        List<DbMaterialCallBatch> batches = batchMapper.selectByCallId(id);
+        if (batches == null || batches.isEmpty()) {
+            throw new IllegalArgumentException("该申请单无批次数据，无法推送WMS");
+        }
+        List<DbMaterialCallBatch> filtered = batches.stream()
+                .filter(b -> "102".equals(b.getStockOrg()))
+                .collect(Collectors.toList());
+        if (filtered.isEmpty()) {
+            throw new IllegalArgumentException("该申请单无 stockOrg=102 的批次，跳过推送WMS");
+        }
+        FeedBuildResult result = buildFeedEntries(call, items, filtered);
+        if (result.feedEntries.isEmpty()) {
+            throw new IllegalArgumentException("stockOrg=102批次对应的PPBOM分录/单位信息缺失，无法组装PRD_FeedMtrl");
+        }
+        wmsService.pushFeedMtrl(call, result.feedEntries,
+                result.moEntryMap, result.ppbomMap, result.ppbomEntryMap);
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("callNo", call.getCallNo());
+        resp.put("erpOrderNo", call.getErpOrderNo());
+        resp.put("erpFeedBillNo", call.getErpReplenishOrderNo());
+        resp.put("stockOrg", "102");
+        resp.put("batchCount", filtered.size());
+        resp.put("feedEntryCount", result.feedEntries.size());
+        resp.put("pushTime", LocalDateTime.now().format(FMT));
+        return resp;
     }
 
     // ==================================================================
@@ -1254,6 +1325,96 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
             feedBillNo = feedResult.getBillNo();
         }***/
         return new String[]{retBillNoCsv, feedBillNo};
+    }
+
+    /** buildFeedEntries 产物：分录列表 + 反查用的三个 map（供 WmsService.pushFeedMtrl 使用） */
+    private static class FeedBuildResult {
+        final List<KingdeeService.FeedOrderEntry> feedEntries;
+        final Map<String, KingdeeService.MoEntryDetail> moEntryMap;
+        final Map<String, KingdeeService.PpbomRow> ppbomMap;
+        final Map<String, KingdeeService.PpbomEntryDetail> ppbomEntryMap;
+
+        FeedBuildResult(List<KingdeeService.FeedOrderEntry> feedEntries,
+                        Map<String, KingdeeService.MoEntryDetail> moEntryMap,
+                        Map<String, KingdeeService.PpbomRow> ppbomMap,
+                        Map<String, KingdeeService.PpbomEntryDetail> ppbomEntryMap) {
+            this.feedEntries = feedEntries;
+            this.moEntryMap = moEntryMap;
+            this.ppbomMap = ppbomMap;
+            this.ppbomEntryMap = ppbomEntryMap;
+        }
+    }
+
+    /**
+     * 组装补料单（PRD_FeedMtrl）分录所需的全部基础数据。
+     * <p>供 audit() 的 WMS 推送阶段独立调用——内部自行查 mo/ppbom/ppbomEntry 并回填仓位内码。</p>
+     * 仅组装 batches 传入的批次（调用方负责先按 stockOrg 过滤）。
+     */
+    @SuppressWarnings("null")
+    private FeedBuildResult buildFeedEntries(DbMaterialCall call,
+                                             List<DbMaterialCallItem> items,
+                                             List<DbMaterialCallBatch> batches) {
+        backfillLocationIds(call, batches);
+
+        Map<String, DbMaterialCallItem> itemMap = items.stream()
+                .collect(Collectors.toMap(DbMaterialCallItem::getId, i -> i, (a, b) -> a));
+
+        Set<String> orderCodes = batches.stream()
+                .map(b -> itemMap.get(b.getCallItemId()).getOrderCode())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        Map<String, KingdeeService.MoEntryDetail> moEntryMap = new HashMap<>();
+        for (String code : orderCodes) {
+            KingdeeService.MoEntryDetail detail = kingdeeService.viewMoEntry(code);
+            if (detail != null) moEntryMap.put(code, detail);
+        }
+
+        Map<String, KingdeeService.PpbomRow> ppbomMap = new HashMap<>();
+        for (KingdeeService.PpbomRow row : kingdeeService.queryPpbom(new ArrayList<>(orderCodes))) {
+            ppbomMap.put(ppbomKey(row.getMoBillNo(), row.getMaterialCode()), row);
+        }
+        Map<String, KingdeeService.PpbomEntryDetail> ppbomEntryMap = loadPpbomEntries(ppbomMap);
+
+        List<KingdeeService.FeedOrderEntry> feedEntries = new ArrayList<>();
+        for (DbMaterialCallBatch batch : batches) {
+            DbMaterialCallItem item = itemMap.get(batch.getCallItemId());
+            KingdeeService.MoEntryDetail moEntry = moEntryMap.get(item.getOrderCode());
+            KingdeeService.PpbomRow ppbom = ppbomMap.get(ppbomKey(item.getOrderCode(), batch.getMaterialCode()));
+            if (ppbom == null || ppbom.getUnitNumber() == null) {
+                log.warn("[补退料] 申请{} 物料{}无PPBOM单位信息，跳过该批次补料单组装",
+                        call.getCallNo(), batch.getMaterialCode());
+                continue;
+            }
+            KingdeeService.PpbomEntryDetail ppbomEntry =
+                    ppbomEntryMap.get(ppbomKey(item.getOrderCode(), batch.getMaterialCode()));
+            if (ppbomEntry == null) {
+                log.warn("[补退料] 申请{} 物料{}无PPBOM分录信息，跳过该批次补料单组装",
+                        call.getCallNo(), batch.getMaterialCode());
+                continue;
+            }
+
+            KingdeeService.FeedOrderEntry feedEntry = new KingdeeService.FeedOrderEntry();
+            feedEntry.setMaterialNumber(batch.getMaterialCode());
+            feedEntry.setUnitNumber(ppbom.getUnitNumber());
+            feedEntry.setQty(batch.getQty());
+            feedEntry.setStockNumber(batch.getWarehouseCode());
+            feedEntry.setLotNumber(batch.getBatchNo());
+            feedEntry.setMoBillNo(item.getOrderCode());
+            feedEntry.setMoId(moEntry == null ? null : moEntry.getMoId());
+            feedEntry.setMoEntryId(moEntry == null ? null : moEntry.getEntryId());
+            feedEntry.setMoEntrySeq(moEntry == null ? null : moEntry.getEntrySeq());
+            feedEntry.setProductMaterialNumber(moEntry == null ? null : moEntry.getProductMaterialNumber());
+            feedEntry.setWorkshopNumber(moEntry == null ? null : moEntry.getWorkshopNumber());
+            feedEntry.setPpbomId(ppbomEntry.getPpbomId());
+            feedEntry.setPpbomBillNo(ppbomEntry.getPpbomBillNo());
+            feedEntry.setPpbomEntryId(ppbomEntry.getEntryId());
+            feedEntry.setPpbomEntrySeq(ppbomEntry.getEntrySeq());
+            feedEntry.setOperId(ppbomEntry.getOperId());
+            feedEntry.setLocationId(batch.getLocationId());
+            feedEntry.setMtoNo(ppbom.getMtoNo());
+            feedEntries.add(feedEntry);
+        }
+        return new FeedBuildResult(feedEntries, moEntryMap, ppbomMap, ppbomEntryMap);
     }
 
     /**

@@ -118,7 +118,7 @@ public class WmsOneClickPickService {
                 entry.setPlanCode(e.getPlanCode() != null ? e.getPlanCode() : "");
                 entry.setItemId(e.getItemId());
                 entry.setStationCode(e.getProductionStationCode() != null && !e.getProductionStationCode().isEmpty()
-                        ? e.getProductionStationCode() : "3SC01");
+                        ? e.getProductionStationCode() : "3LC01");
                 entry.setWarehouseCode(e.getOutWarehouseCode() != null && !e.getOutWarehouseCode().isEmpty()
                         ? e.getOutWarehouseCode() : "2010");
                 entry.setCreateTime(now);

@@ -125,9 +125,9 @@ public class WmsPickTaskService {
                 entry.setUnitCode(e.getUnitCode());
                 entry.setPlanCode(e.getPlanCode() != null ? e.getPlanCode() : "");
                 entry.setItemId(e.getItemId());
-                // 默认值统一 ProductionStationCode=3SC01, WarehouseCode=2010（和 WMS 叫料一致）
+                // 默认值统一 ProductionStationCode=3LC01, WarehouseCode=2010（和 WMS 叫料一致）
                 entry.setStationCode(e.getProductionStationCode() != null && !e.getProductionStationCode().isEmpty()
-                        ? e.getProductionStationCode() : "3SC01");
+                        ? e.getProductionStationCode() : "3LC01");
                 entry.setWarehouseCode(e.getOutWarehouseCode() != null && !e.getOutWarehouseCode().isEmpty()
                         ? e.getOutWarehouseCode() : "2010");
                 entry.setCreateTime(now);

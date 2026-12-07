@@ -58,4 +58,9 @@ public interface MaterialReturnService {
      * 手动重新打印退料单标签（不限制状态，只要有批次数据即可）
      */
     PrintResult reprintPrint(String id);
+
+    /**
+     * 手动推送 PRD_FeedMtrl 到 WMS（仅 stockOrg=102 的批次）
+     */
+    Map<String, Object> pushFeedToWms(String id);
 }

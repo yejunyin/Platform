@@ -157,10 +157,19 @@ public class DBMaterialCallController {
     // ==================== 接口12：手动重新打印退料单标签 ====================
 
     @PostMapping("/reprintPrint")
-    @Operation(summary = "手动重新打印退料单标签", description = "不限制状态，只要有批次数据即可重新推送打印机任务；返回打印机原始响应")
+    @Operation(summary = "手动重新打印退料单标签", description = "不限制状态，只要有 stockOrg=102 批次即可重新推送打印机任务；返回打印机原始响应")
     public MaterialResult<PrintResult> reprintPrint(
             @Parameter(description = "申请单ID", required = true) @RequestParam("id") String id) {
         return ok(() -> materialReturnService.reprintPrint(id));
+    }
+
+    // ==================== 接口13：手动推送 PRD_FeedMtrl 到 WMS ====================
+
+    @PostMapping("/pushFeedToWms")
+    @Operation(summary = "手动推送PRD_FeedMtrl到WMS", description = "不限制状态，只要有 stockOrg=102 批次且已生成金蝶退料单即可；返回推送摘要(callNo/erpOrderNo/批次数量/分录数量)")
+    public MaterialResult<Map<String, Object>> pushFeedToWms(
+            @Parameter(description = "申请单ID", required = true) @RequestParam("id") String id) {
+        return ok(() -> materialReturnService.pushFeedToWms(id));
     }
 
     // ==================== 内部工具 ====================

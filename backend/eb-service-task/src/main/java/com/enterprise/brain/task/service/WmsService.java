@@ -1,6 +1,7 @@
 package com.enterprise.brain.task.service;
 
 import com.enterprise.brain.task.config.MaterialProperties;
+import com.enterprise.brain.task.entity.DbMaterialCall;
 import com.enterprise.brain.task.wms.dto.WmsPickingSendResponse;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -168,6 +170,187 @@ public class WmsService {
         }
         return wmsRestTemplate;
     }
+
+    // ==================== PRD_FeedMtrl 生产补料单（金蝶格式）推 WMS ====================
+
+    /**
+     * 推送金蝶 PRD_FeedMtrl（生产补料单）JSON 给 WMS。
+     * <p>触发条件：call 对应的退料单+补料单已在金蝶生成完成后（audit 通过），
+     * 且 only 包含 stockOrg=102 的批次。
+     * JSON 格式严格对齐金蝶 Save 接口 envelope，WMS 侧按该结构消费。</p>
+     *
+     * @param call        已审核通过的补退料申请单（需已写 erpOrderNo 退料单号）
+     * @param feedEntries 已组装好的补料单分录（FeedOrderEntry）
+     * @param moEntryMap  生产订单 → MoEntryDetail（反查 FParentMaterialId / 车间等）
+     * @param ppbomMap    moBillNo+materialCode → PpbomRow（反查 FMTONO / 单位等；兜底用）
+     * @param ppbomEntryMap moBillNo+materialCode → PpbomEntryDetail（反查 FPPBomEntryId 等）
+     */
+    public void pushFeedMtrl(DbMaterialCall call,
+                             List<? extends KingdeeService.FeedOrderEntry> feedEntries,
+                             Map<String, KingdeeService.MoEntryDetail> moEntryMap,
+                             Map<String, KingdeeService.PpbomRow> ppbomMap,
+                             Map<String, KingdeeService.PpbomEntryDetail> ppbomEntryMap) {
+        MaterialProperties.Wms wms = materialProperties.getWms();
+        String url = wms.getBaseUrl() + wms.getFeedPushPath();
+
+        // ===== 单头 =====
+        Map<String, Object> model = new LinkedHashMap<>();
+        model.put("FID", 0);
+        model.put("FBillType", Map.of("FNUMBER", "SCBLD01_SYS"));
+        model.put("FDate", java.time.LocalDate.now().atStartOfDay()
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+
+        // 从分录反推 stockOrg/prdOrg/workshop（取第一个批次即可）
+        String stockOrg = "102";
+        String prdOrg = "102";
+        String workshop = null;
+        if (!feedEntries.isEmpty()) {
+            KingdeeService.FeedOrderEntry first = feedEntries.get(0);
+            workshop = first.getWorkshopNumber();
+            KingdeeService.MoEntryDetail mo = moEntryMap.get(first.getMoBillNo());
+            if (mo != null && mo.getPrdOrgNumber() != null) prdOrg = mo.getPrdOrgNumber();
+        }
+        model.put("FStockOrgId", Map.of("FNumber", stockOrg));
+        model.put("FPrdOrgId", Map.of("FNumber", prdOrg));
+        model.put("FReturnBillNo", call.getErpOrderNo() == null ? "" : call.getErpOrderNo());
+        if (workshop != null) {
+            model.put("FWorkShopId", Map.of("FNumber", workshop));
+        }
+        model.put("FOwnerTypeId0", "BD_OwnerOrg");
+        model.put("FCurrId", Map.of("FNumber", "PRE001"));
+        model.put("FIsCrossTrade", false);
+        model.put("FVmiBusiness", false);
+        model.put("FIsOwnerTInclOrg", false);
+
+        // ===== 分录 =====
+        List<Map<String, Object>> entities = new ArrayList<>();
+        for (KingdeeService.FeedOrderEntry e : feedEntries) {
+            Map<String, Object> ent = new LinkedHashMap<>();
+            KingdeeService.MoEntryDetail mo = moEntryMap.get(e.getMoBillNo());
+            KingdeeService.PpbomRow ppbom = ppbomMap.get(ppbomKey(e.getMoBillNo(), e.getMaterialNumber()));
+            KingdeeService.PpbomEntryDetail ppbomEntry = ppbomEntryMap.get(ppbomKey(e.getMoBillNo(), e.getMaterialNumber()));
+
+            // FParentMaterialId（产品物料）
+            if (mo != null && mo.getProductMaterialNumber() != null) {
+                ent.put("FParentMaterialId", Map.of("FNumber", mo.getProductMaterialNumber()));
+            }
+            ent.put("FConsome", "0");
+            ent.put("FReserveType", "3");
+            BigDecimal qty = e.getQty() == null ? BigDecimal.ZERO : e.getQty();
+            ent.put("FBaseStockActualQty", qty);
+            ent.put("FMaterialId", Map.of("FNumber", e.getMaterialNumber()));
+            ent.put("FUnitID", Map.of("FNumber", nvl(e.getUnitNumber(), "zhi1")));
+            ent.put("FAppQty", qty);
+            ent.put("FActualQty", qty);
+            ent.put("FEntryVmiBusiness", false);
+            ent.put("FScrapQty", BigDecimal.ZERO);
+            ent.put("FOptQueue", "0");
+            ent.put("FStockId", Map.of("FNumber", nvl(e.getStockNumber(), "")));
+            ent.put("FOptPlanBillId", 0);
+            ent.put("FOptDetailId", 0);
+            ent.put("FTransRetId", 0);
+            ent.put("FTransRetEntryId", 0);
+            ent.put("FTransRetEntrySeq", 0);
+            ent.put("FFeedReasonId", Map.of("FNumber", "BLYY01_SYS"));
+            ent.put("FIsOverLegalOrg", false);
+            ent.put("FCheckReturnMtrl", false);
+            ent.put("FEntrtyDescription", "");
+            ent.put("FStockStatusId", Map.of("FNumber", "KCZT01_SYS"));
+            ent.put("FMtoNo", nvl(e.getMtoNo(), ""));
+            ent.put("FMoBillNo", e.getMoBillNo());
+            ent.put("FMoEntryId", nvlLong(e.getMoEntryId()));
+            ent.put("FPPBomEntryId", nvlLong(ppbomEntry == null ? null : ppbomEntry.getEntryId()));
+            ent.put("FOperId", nvlLong(e.getOperId()));
+            ent.put("FOwnerTypeId", "BD_OwnerOrg");
+            ent.put("FStockAppQty", qty);
+            ent.put("FStockActualQty", qty);
+            ent.put("FSecActualQty", BigDecimal.ZERO);
+            ent.put("FMoId", nvlLong(e.getMoId()));
+            ent.put("FMoEntrySeq", nvlInt(e.getMoEntrySeq()));
+            ent.put("FBaseAppQty", qty);
+            ent.put("FStockScrapQty", BigDecimal.ZERO);
+            ent.put("FSecScrapQty", BigDecimal.ZERO);
+            ent.put("FBaseScrapQty", BigDecimal.ZERO);
+            ent.put("FPPBomBillNo", nvl(ppbomEntry == null ? null : ppbomEntry.getPpbomBillNo(), ""));
+            ent.put("FBaseUnitId", Map.of("FNumber", nvl(e.getUnitNumber(), "zhi1")));
+            ent.put("FStockUnitId", Map.of("FNumber", nvl(e.getUnitNumber(), "zhi1")));
+            ent.put("FEntryWorkShopId", Map.of("FNumber", nvl(e.getWorkshopNumber(), "")));
+            ent.put("FBaseActualQty", qty);
+            ent.put("FKeeperTypeId", "BD_KeeperOrg");
+            ent.put("FKeeperId", Map.of("FNumber", prdOrg));
+            ent.put("FOwnerId", Map.of("FNumber", prdOrg));
+            ent.put("FEntrySrcInterId", nvlLong(ppbomEntry == null ? null : ppbomEntry.getPpbomId()));
+            ent.put("FEntrySrcBillType", "PRD_PPBOM");
+            ent.put("FEntrySrcEnteryId", nvlLong(ppbomEntry == null ? null : ppbomEntry.getEntryId()));
+            ent.put("FEntrySrcBillNo", nvl(ppbomEntry == null ? null : ppbomEntry.getPpbomBillNo(), ""));
+            ent.put("FPrice", BigDecimal.ZERO);
+            ent.put("FAmount", BigDecimal.ZERO);
+            ent.put("FParentOwnerTypeId", "BD_OwnerOrg");
+            ent.put("FParentOwnerId", Map.of("FNumber", prdOrg));
+            ent.put("FEntrySrcEntrySeq", nvlInt(ppbomEntry == null ? null : ppbomEntry.getEntrySeq()));
+            ent.put("FSrcBizInterId", 0);
+            ent.put("FSrcBizEntryId", 0);
+            ent.put("FSrcBizEntrySeq", 0);
+
+            // FEntity_Link（上查关联 PRD_PPBOM2FeedMtrl）
+            Map<String, Object> link = new LinkedHashMap<>();
+            link.put("FEntity_Link_FRuleId", "PRD_PPBOM2FeedMtrl");
+            link.put("FEntity_Link_FSTableName", "T_PRD_PPBOMENTRY");
+            link.put("FEntity_Link_FSBillId", nvlLong(ppbomEntry == null ? null : ppbomEntry.getPpbomId()));
+            link.put("FEntity_Link_FSId", nvlLong(ppbomEntry == null ? null : ppbomEntry.getEntryId()));
+            link.put("FEntity_Link_FBaseActualQtyOld", 0);
+            link.put("FEntity_Link_FBaseActualQty", qty);
+            ent.put("FEntity_Link", List.of(link));
+
+            entities.add(ent);
+        }
+        model.put("FEntity", entities);
+
+        // ===== 外层 envelope =====
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("NeedUpDateFields", List.of());
+        data.put("NeedReturnFields", List.of());
+        data.put("IsDeleteEntry", "true");
+        data.put("SubSystemId", "");
+        data.put("IsVerifyBaseDataField", "false");
+        data.put("IsEntryBatchFill", "true");
+        data.put("ValidateFlag", "true");
+        data.put("NumberSearch", "true");
+        data.put("IsAutoAdjustField", "true");
+        data.put("InterationFlags", "");
+        data.put("IgnoreInterationFlag", "");
+        data.put("IsControlPrecision", "false");
+        data.put("ValidateRepeatJson", "true");
+        data.put("Model", model);
+
+        Map<String, Object> envelope = new LinkedHashMap<>();
+        envelope.put("formid", "PRD_FeedMtrl");
+        envelope.put("data", data);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<Map<String, Object>> entity = new HttpEntity<>(envelope, headers);
+
+        log.info("[WMS] PRD_FeedMtrl 推送申请={} retBillNo={} 分录数={} url={}",
+                call.getCallNo(), call.getErpOrderNo(), entities.size(), url);
+
+        try {
+            ResponseEntity<String> response = getRestTemplate().exchange(url, HttpMethod.POST, entity, String.class);
+            log.info("[WMS] PRD_FeedMtrl 响应: {}", response.getBody());
+        } catch (RuntimeException e) {
+            log.error("[WMS] PRD_FeedMtrl 推送异常（忽略，不影响主流程）: {}", e.getMessage(), e);
+            throw e;
+        }
+    }
+
+    /** 复用 MaterialReturnServiceImpl 里的 ppbomKey 逻辑 */
+    private static String ppbomKey(String moBillNo, String materialCode) {
+        return moBillNo + "|" + materialCode;
+    }
+
+    private static String nvl(String s, String d) { return s == null || s.isEmpty() ? d : s; }
+    private static Long nvlLong(Long v) { return v == null ? 0L : v; }
+    private static Integer nvlInt(Integer v) { return v == null ? 0 : v; }
 
     /**
      * 从 WMS HTTP 错误响应 body 中提取 Message 字段。

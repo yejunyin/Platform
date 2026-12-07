@@ -569,7 +569,7 @@ public class WmsPickingService {
             m.put("Quantity", safe(e.getQuantity()));
             m.put("UnitCode", e.getUnitCode() != null ? e.getUnitCode() : "");
             m.put("PlanCode", e.getPlanCode() != null ? e.getPlanCode() : "");
-            m.put("ProductionStationCode", e.getProductionStationCode() != null ? e.getProductionStationCode() : "3SC01");
+            m.put("ProductionStationCode", e.getProductionStationCode() != null ? e.getProductionStationCode() : "3LC01");
             m.put("OutWarehouseCode", e.getOutWarehouseCode() != null ? e.getOutWarehouseCode() : "2010");
             wmsEntries.add(m);
         }

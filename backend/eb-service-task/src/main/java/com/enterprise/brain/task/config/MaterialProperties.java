@@ -45,6 +45,8 @@ public class MaterialProperties {
         private String outboundPath = "/outbound/apply";
         /** 生产领料申请接口 path */
         private String pickingPath = "/prod-api/api/upperSystem/productionMaterial/push";
+        /** PRD_FeedMtrl 生产补料单（金蝶格式）推送 WMS 的接口 path */
+        private String feedPushPath = "/prod-api/api/upperSystem/prd/feedmtrl/push";
         private int connectTimeoutMs = 5000;
         private int readTimeoutMs = 15000;
         /** 启用WMS管理的仓库编码清单；为空且enabled=true时所有仓库都走WMS */

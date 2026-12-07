@@ -429,7 +429,7 @@ async function doQuery() {
 
 // ===== 待发送领料 =====
 /** WMS ProductionStationCode 可选值 */
-const STATION_OPTIONS = ['3SC01', '3LC01', '3LC02', '3LC03', '3LC04']
+const STATION_OPTIONS = ['3LC01', '3LC02', '3LC03', '3LC04']
 const pickingItems = ref<(PpbomRow & { _pickQty: number; _stationCode: string })[]>([])
 
 function isAdded(row: PpbomRow) {
@@ -439,7 +439,7 @@ function isAdded(row: PpbomRow) {
 }
 function addToPick(row: PpbomRow) {
   if (isAdded(row)) return
-  pickingItems.value.push({ ...row, _pickQty: Number(row.needQty ?? 0), _stationCode: '3SC01' })
+  pickingItems.value.push({ ...row, _pickQty: Number(row.needQty ?? 0), _stationCode: '3LC01' })
 }
 function removePick(i: number) {
   pickingItems.value.splice(i, 1)

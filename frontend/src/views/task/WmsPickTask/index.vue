@@ -491,7 +491,7 @@ async function doQuery() {
 
 // 任务物料
 /** WMS ProductionStationCode 可选值 */
-const STATION_OPTIONS = ['3SC01', '3LC01', '3LC02', '3LC03', '3LC04']
+const STATION_OPTIONS = ['3LC01', '3LC02', '3LC03', '3LC04']
 interface TaskItem extends PpbomRow {
   _totalQty: number
   _perBox: number
@@ -512,7 +512,7 @@ function addToTask(row: PpbomRow) {
     ...row,
     _totalQty: Number(row.remainingQty ?? row.needQty ?? 0),
     _perBox: perBoxDefault,
-    _stationCode: '3SC01',
+    _stationCode: '3LC01',
   })
 }
 function removeFromTask(i: number) { taskItems.value.splice(i, 1) }

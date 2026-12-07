@@ -412,7 +412,7 @@ public class OneClickPickScheduler {
             m.put("Quantity", qty);
             m.put("UnitCode", e.getUnitCode() != null ? e.getUnitCode() : "");
             m.put("PlanCode", e.getPlanCode() != null ? e.getPlanCode() : "");
-            m.put("ProductionStationCode", e.getStationCode() != null ? e.getStationCode() : "3SC01");
+            m.put("ProductionStationCode", e.getStationCode() != null ? e.getStationCode() : "3LC01");
             m.put("OutWarehouseCode", e.getWarehouseCode() != null ? e.getWarehouseCode() : "2010");
             wmsEntries.add(m);
         }
