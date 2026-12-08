@@ -651,8 +651,13 @@ function resetHistorySearch() {
 function statusLabel(s?: string) {
   return { pending: '待发送', sent: '已发送', failed: '失败' }[s ?? ''] || s
 }
-function statusTagType(s?: string): '' | 'success' | 'danger' | 'warning' {
-  return ({ pending: 'warning', sent: 'success', failed: 'danger' } as any)[s ?? ''] || ''
+function statusTagType(s?: string): 'success' | 'danger' | 'warning' | undefined {
+  const map: Record<string, 'success' | 'danger' | 'warning'> = {
+    pending: 'warning',
+    sent: 'success',
+    failed: 'danger',
+  }
+  return s ? map[s] : undefined
 }
 
 /** 剩余可领数量的颜色 class：0 或负数 → 红色警告 */

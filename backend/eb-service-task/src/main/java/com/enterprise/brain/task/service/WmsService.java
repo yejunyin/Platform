@@ -222,6 +222,13 @@ public class WmsService {
         model.put("FVmiBusiness", false);
         model.put("FIsOwnerTInclOrg", false);
 
+        // 产线编码：自定义辅助核算 F_hll_Assistant1（单头），从上一层组装好的 feedEntries 里取第一个非空 lineCode
+        String firstLineCode = "";
+        for (KingdeeService.FeedOrderEntry e : feedEntries) {
+            if (e.getLineCode() != null && !e.getLineCode().isEmpty()) { firstLineCode = e.getLineCode(); break; }
+        }
+        model.put("lineCode", Map.of("FNumber", firstLineCode));
+
         // ===== 分录 =====
         List<Map<String, Object>> entities = new ArrayList<>();
         for (KingdeeService.FeedOrderEntry e : feedEntries) {
@@ -248,9 +255,9 @@ public class WmsService {
             ent.put("FStockId", Map.of("FNumber", nvl(e.getStockNumber(), "")));
             ent.put("FOptPlanBillId", 0);
             ent.put("FOptDetailId", 0);
-            ent.put("FTransRetId", 0);
-            ent.put("FTransRetEntryId", 0);
-            ent.put("FTransRetEntrySeq", 0);
+            ent.put("FTransRetId", nvlLong(e.getReturnBillFid()));
+            ent.put("FTransRetEntryId", nvlLong(e.getReturnEntryId()));
+            ent.put("FTransRetEntrySeq", nvlInt(e.getReturnEntrySeq()));
             ent.put("FFeedReasonId", Map.of("FNumber", "BLYY01_SYS"));
             ent.put("FIsOverLegalOrg", false);
             ent.put("FCheckReturnMtrl", false);
@@ -325,6 +332,7 @@ public class WmsService {
 
         Map<String, Object> envelope = new LinkedHashMap<>();
         envelope.put("formid", "PRD_FeedMtrl");
+        System.out.println(data.toString());
         envelope.put("data", data);
 
         HttpHeaders headers = new HttpHeaders();

@@ -148,6 +148,7 @@ public class KingdeeService {
         private String unitNumber;      // FUnitID2.fnumber
         private String unitName;        // FUnitID2.fname
         private String mtoNo;           // FMTONO 计划跟踪号（补料单分录FMTONO须与此一致，否则Save校验失败）
+        private String lineCode;        // F_hll_Assistant1 产线编码（自定义辅助核算字段，退回 DB_MATERIAL_CALL_BATCH.LINE_CODE）
     }
 
     /**
@@ -252,6 +253,7 @@ public class KingdeeService {
         private String mtoNo;           // 计划跟踪号（退料单保存键名FMtoNo，取用料清单FMTONO，不一致金蝶Save拦截）
         private String entrtyMemo;      // 物料行备注（FEntrtyMemo，质检审核时填写，空值传空串）
         private String responsible;     // 责任归属（金蝶分录自定义字段 Fresponsible，质检审核时填写，空值传空串）
+        private String lineCode;        // 产线编码（自定义辅助核算 F_hll_Assistant1，回写 DB_MATERIAL_CALL_BATCH.LINE_CODE）
     }
 
     /**
@@ -279,6 +281,11 @@ public class KingdeeService {
         private String locationCode;    // 子仓位编码（combo 里 FNumber 字段）
         private Integer locationLevel;  // 仓位子字段等级：100004/100003/100002（用于写回时拼 combo 键 FSTOCKLOCID__FF{level}）
         private String mtoNo;           // 计划跟踪号（保存键名FMTONO，取用料清单FMTONO，不一致金蝶Save拦截）
+        private String lineCode;        // 产线编码（自定义辅助核算 F_hll_Assistant1，回写 DB_MATERIAL_CALL_BATCH.LINE_CODE）
+        // PRD_FeedMtrl → PRD_ReturnMtrl 回链（推送WMS时使用）
+        private Long returnBillFid;     // 退料单表头FID（FOptPlanBillId / FTransRetId）
+        private Long returnEntryId;     // 退料单分录FEntryId（FOptDetailId / FTransRetEntryId）
+        private Integer returnEntrySeq; // 退料单分录行号（FTransRetEntrySeq）
     }
 
     /**
@@ -689,10 +696,10 @@ public class KingdeeService {
         List<PpbomRow> result = new ArrayList<>();
         if (orderCodes == null || orderCodes.isEmpty()) return result;
         List<JsonNode> rows = executeBillQuery("PRD_PPBOM",
-                "FId,FBillNo,FMOBillNO,FMaterialID2.fnumber,FMaterialID2.fname,FMaterialModel1,FNeedQty2,FUnitID2.fnumber,FUnitID2.fname,FPickedQty,FMTONO",
+                "FId,FBillNo,FMOBillNO,FMaterialID2.fnumber,FMaterialID2.fname,FMaterialModel1,FNeedQty2,FUnitID2.fnumber,FUnitID2.fname,FPickedQty,FMTONO,F_hll_Assistant1.FNumber",
                 "FMOBillNO in (" + inList(orderCodes) + ") and FPickedQty>0", "", 1000);
         for (JsonNode row : rows) {
-            if (!row.isArray() || row.size() < 11) continue;
+            if (!row.isArray() || row.size() < 12) continue;
             PpbomRow r = new PpbomRow();
             r.setPpbomId(longOf(row.get(0)));
             r.setPpbomBillNo(textOf(row.get(1)));
@@ -705,6 +712,7 @@ public class KingdeeService {
             r.setUnitName(textOf(row.get(8)));
             r.setPickedQty(decimalOf(row.get(9)));
             r.setMtoNo(textOf(row.get(10)));
+            r.setLineCode(textOf(row.get(11)));
             result.add(r);
         }
         return result;
@@ -931,6 +939,51 @@ public class KingdeeService {
     }
 
     /**
+     * PRD_ReturnMtrl 退料单分录查询结果（FID + 行级 FEntryId/FEntrySeq）
+     */
+    @Data
+    public static class ReturnBillEntryRow {
+        private Long billFid;
+        private String billNo;
+        private Long entryId;
+        private Integer entrySeq;
+        private String materialNumber;
+        private String lotNumber;
+        private BigDecimal qty;
+    }
+
+    /**
+     * 按退料单号查询 PRD_ReturnMtrl 全部分录的 FID/FEntryId/FEntrySeq，用于 PRD_FeedMtrl 的
+     * FOptPlanBillId/FOptDetailId/FTransRetId/FTransRetEntryId/FTransRetEntrySeq 回链。
+     * 查询失败返回空列表（由调用方兜底，不得因为取不到 entryId 而阻断 WMS 推送）。
+     */
+    public List<ReturnBillEntryRow> queryReturnBillEntries(String billNo) {
+        List<ReturnBillEntryRow> result = new ArrayList<>();
+        if (billNo == null || billNo.isEmpty()) return result;
+        try {
+            List<JsonNode> rows = executeBillQuery("PRD_ReturnMtrl",
+                    "FID,FBillNo,FEntity_FEntryId,FEntity_FSeq,FMaterialId.FNumber,FLot.FNumber,FQty",
+                    "FBillNo = '" + billNo.replace("'", "''") + "'", null, 2000);
+            for (JsonNode row : rows) {
+                if (!row.isArray() || row.size() < 7) continue;
+                ReturnBillEntryRow r = new ReturnBillEntryRow();
+                r.setBillFid(longOf(row.get(0)));
+                r.setBillNo(textOf(row.get(1)));
+                r.setEntryId(longOf(row.get(2)));
+                r.setEntrySeq(intOf(row.get(3)));
+                r.setMaterialNumber(textOf(row.get(4)));
+                r.setLotNumber(textOf(row.get(5)));
+                r.setQty(decimalOf(row.get(6)));
+                result.add(r);
+            }
+            log.info("[Kingdee] PRD_ReturnMtrl billNo={} 查到{}条分录", billNo, result.size());
+        } catch (Exception e) {
+            log.warn("[Kingdee] PRD_ReturnMtrl billNo={} 分录查询失败: {}", billNo, e.getMessage());
+        }
+        return result;
+    }
+
+    /**
      * M6：生成生产退料单（Save → Submit → Audit），返回单号
      * <p>分录通过 FSrcBillType/FPPBomEntryId/FPPBomBillNo/FEntity_Link 建立与用料清单(PRD_PPBOM)的关联，
      * 保证金蝶中可上查到生产用料清单。</p>
@@ -1014,6 +1067,7 @@ public class KingdeeService {
                 entry.put("FEntrtyMemo", e.getEntrtyMemo() == null ? "" : e.getEntrtyMemo());
                 // 责任归属：金蝶分录自定义字段 Fresponsible，保证字符串（空值传空串）
                 entry.put("Fresponsible", e.getResponsible() == null ? "" : e.getResponsible());
+                // 注：F_hll_Assistant1 只在推 WMS 时需要，金蝶 Save PRD_ReturnMtrl 不塞此字段
                 entityList.add(entry);
             }
 
@@ -1190,6 +1244,7 @@ public class KingdeeService {
                     link.put("FEntity_Link_FBaseScrapQty", 0.0);
                     entry.put("FEntity_Link", Collections.singletonList(link));
                 }
+                // 注：F_hll_Assistant1 只在推 WMS 时需要，金蝶 Save PRD_FeedMtrl 不塞此字段
                 entityList.add(entry);
             }
 
@@ -1506,6 +1561,11 @@ public class KingdeeService {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    public Integer intOf(JsonNode node) {
+        Long v = longOf(node);
+        return v == null ? null : v.intValue();
     }
 
     private String extractCookieValue(HttpHeaders headers, String cookieName) {

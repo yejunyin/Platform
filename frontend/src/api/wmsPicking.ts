@@ -33,6 +33,9 @@ export interface PpbomRow {
   /** 剩余可领数量 = needQty - pushedQty - pickTaskTotalQty */
   remainingQty?: number
 
+  /** 单框标准数量（金蝶 PRD_PPBOM.FBoxStandardQty，定时领料默认单次发料量） */
+  boxStandardQty?: number
+
   /** 即时库存数量（金蝶 STK_Inventory，仓库 FStockId.FNumber='2010'） */
   immediateStockQty?: number
 }

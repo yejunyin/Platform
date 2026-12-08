@@ -62,4 +62,7 @@ public class DbMaterialCallBatch implements Serializable {
 
     @Schema(description = "创建时间")
     private LocalDateTime createTime;
+
+    @Schema(description = "产线编码(用料清单自定义辅助核算F_hll_Assistant1)")
+    private String lineCode;
 }

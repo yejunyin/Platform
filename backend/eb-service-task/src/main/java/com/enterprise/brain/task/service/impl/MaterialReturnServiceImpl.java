@@ -16,10 +16,12 @@ import com.enterprise.brain.task.dto.response.QcStaffDTO;
 import com.enterprise.brain.task.entity.DbMaterialCall;
 import com.enterprise.brain.task.entity.DbMaterialCallBatch;
 import com.enterprise.brain.task.entity.DbMaterialCallItem;
+import com.enterprise.brain.task.entity.DbMaterialCallOption;
 import com.enterprise.brain.task.entity.DbMaterialReason;
 import com.enterprise.brain.task.mapper.DbMaterialCallBatchMapper;
 import com.enterprise.brain.task.mapper.DbMaterialCallItemMapper;
 import com.enterprise.brain.task.mapper.DbMaterialCallMapper;
+import com.enterprise.brain.task.mapper.DbMaterialCallOptionMapper;
 import com.enterprise.brain.task.mapper.DbMaterialReasonMapper;
 import com.enterprise.brain.task.service.KingdeeService;
 import com.enterprise.brain.task.service.MaterialMessageService;
@@ -86,7 +88,12 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
     @Resource
     private DbMaterialReasonMapper reasonMapper;
     @Resource
+    private DbMaterialCallOptionMapper optionMapper;
+    @Resource
     private MaterialPrintService materialPrintService;
+
+    /** 运行时配置 key：退料单质检审核通过后是否自动触发标签打印（1=启用 0=关闭） */
+    private static final String OPTION_PRINT_AUTO_ENABLED = "material_print_auto_enabled";
 
     // ==================================================================
     // 接口1：获取生产订单信息
@@ -574,18 +581,24 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
                         + "\n金蝶补料单号：" + erpFeedBillNo);
 
         // ===== M6.5 自动触发标签打印（失败不阻断主流程） =====
-        try {
-            List<DbMaterialCallItem> printItems = itemMapper.selectByCallId(call.getId());
-            List<DbMaterialCallBatch> allBatches = batchMapper.selectByCallId(call.getId());
-            List<DbMaterialCallBatch> printBatches = allBatches.stream()
-                    .filter(b -> "102".equals(b.getStockOrg()))
-                    .collect(Collectors.toList());
-            if (!printBatches.isEmpty()) {
-                PrintResult pr = materialPrintService.printReturnLabels(call, printItems, printBatches);
-                log.info("[补退料] 申请{}自动打印结果(stockOrg=102, 共{}个批次): {}", call.getCallNo(), printBatches.size(), pr);
+        // 先查 DB_MATERIAL_CALL_OPTION.material_print_auto_enabled；查不到或解析失败时 fallback yml material.print.enabled
+        if (!isAutoPrintEnabled()) {
+            log.info("[补退料] 申请{} 自动打印开关已关闭(DB_MATERIAL_CALL_OPTION.{}=0)，跳过",
+                    call.getCallNo(), OPTION_PRINT_AUTO_ENABLED);
+        } else {
+            try {
+                List<DbMaterialCallItem> printItems = itemMapper.selectByCallId(call.getId());
+                List<DbMaterialCallBatch> allBatches = batchMapper.selectByCallId(call.getId());
+                List<DbMaterialCallBatch> printBatches = allBatches.stream()
+                        .filter(b -> "102".equals(b.getStockOrg()))
+                        .collect(Collectors.toList());
+                if (!printBatches.isEmpty()) {
+                    PrintResult pr = materialPrintService.printReturnLabels(call, printItems, printBatches);
+                    log.info("[补退料] 申请{}自动打印结果(stockOrg=102, 共{}个批次): {}", call.getCallNo(), printBatches.size(), pr);
+                }
+            } catch (Exception pe) {
+                log.error("[补退料] 申请{}自动打印异常（忽略，不影响主流程）: {}", call.getCallNo(), pe.getMessage(), pe);
             }
-        } catch (Exception pe) {
-            log.error("[补退料] 申请{}自动打印异常（忽略，不影响主流程）: {}", call.getCallNo(), pe.getMessage(), pe);
         }
 
         // ===== M6.6 同时推送 PRD_FeedMtrl 到 WMS（仅 stockOrg=102 的批次；失败不阻断主流程） =====
@@ -985,6 +998,42 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
         }
     }
 
+    /**
+     * 退料单自动打印开关：优先查 DB_MATERIAL_CALL_OPTION.material_print_auto_enabled
+     * （值="1"/"true"/"TRUE"/"on" → 启用；"0"/"false"/"FALSE"/"off"/空/其他 → 关闭），
+     * DB 查不到（表尚未初始化）时 fallback 到 application.yml material.print.enabled。
+     * DB 查询异常只记 warn，继续走 yml 兜底，不阻断主流程。
+     */
+    private boolean isAutoPrintEnabled() {
+        try {
+            DbMaterialCallOption opt = optionMapper.selectByKey(OPTION_PRINT_AUTO_ENABLED);
+            if (opt != null && opt.getOptionValue() != null) {
+                String v = opt.getOptionValue().trim();
+                switch (v) {
+                    case "1":
+                    case "true":
+                    case "TRUE":
+                    case "on":
+                    case "ON":
+                        return true;
+                    case "0":
+                    case "false":
+                    case "FALSE":
+                    case "off":
+                    case "OFF":
+                        return false;
+                    default:
+                        log.warn("[补退料] DB_MATERIAL_CALL_OPTION.{} 值={} 无法解析，fallback yml",
+                                OPTION_PRINT_AUTO_ENABLED, v);
+                }
+            }
+            // DB 里没配置（表未建或 key 未插）—— 兜底走 yml 默认
+        } catch (Exception e) {
+            log.warn("[补退料] 读取自动打印开关异常(DB 表可能未初始化)，fallback yml: {}", e.getMessage());
+        }
+        return materialProperties.getPrint().isEnabled();
+    }
+
     /** trim 后为空串/空白则归 null */
     private String trimToNull(String text) {
         if (text == null) return null;
@@ -1186,6 +1235,36 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
             KingdeeService.PickStockRow pick = resolvePickStock(call, pickRows,
                     moEntry.getEntryId(), item.getOrderCode(), batch.getMaterialCode(), batch.getBatchNo());
 
+            // ===== 回填批次行库存信息（退料场景批次/仓库/库存组织均取自领料来源，insert 时为 null）=====
+            // 写回内存对象（M6/M6.5/M6.6 后续逻辑依赖 batch.getStockOrg()=="102" 过滤）
+            batch.setStockOrg(pick.getStockOrgNumber());
+            batch.setWarehouseCode(pick.getStockNumber());
+            batch.setBatchNo(pick.getLotNumber());
+            batch.setLocationCode(pick.getStockLocCode());
+            // 产线编码：用料清单自定义辅助核算 F_hll_Assistant1
+            batch.setLineCode(ppbom == null ? null : ppbom.getLineCode());
+            // 仓位内码：领料单启用仓位(>0)时覆盖；否则保留 backfillLocationIds 已回填的值
+            if (pick.getStockLocId() != null && pick.getStockLocId() > 0) {
+                batch.setLocationId(pick.getStockLocId());
+            }
+            // 持久化到 DB（修复 DB_MATERIAL_CALL_BATCH.STOCK_ORG/LINE_CODE 长期为 null 的问题）
+            try {
+                DbMaterialCallBatch upd = new DbMaterialCallBatch();
+                upd.setId(batch.getId());
+                upd.setStockOrg(batch.getStockOrg());
+                upd.setWarehouseCode(batch.getWarehouseCode());
+                upd.setBatchNo(batch.getBatchNo());
+                upd.setLocationCode(batch.getLocationCode());
+                upd.setLocationId(batch.getLocationId());
+                upd.setLineCode(batch.getLineCode());
+                batchMapper.updateById(upd);
+            } catch (Exception e) {
+                // 回填失败只记日志，不阻断退料单生成（退料单分录已用 pick 值组装，影响仅限后续 M6 依赖 batch 字段的分支）
+                log.warn("[补退料] 申请{} 批次行{}/{}/{}/{}库存信息回填失败(不阻断退料单生成): {}",
+                        call.getCallNo(), batch.getId(), batch.getMaterialCode(),
+                        pick.getStockOrgNumber(), pick.getStockNumber(), e.getMessage());
+            }
+
             // 退料单分录：仓库/仓位取领料来源，不再使用即时库存仓库或默认组织
             KingdeeService.ReturnOrderEntry retEntry = new KingdeeService.ReturnOrderEntry();
             retEntry.setMaterialNumber(batch.getMaterialCode());
@@ -1220,6 +1299,8 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
             retEntry.setEntrtyMemo(item.getFentrtyMemo() == null ? "" : item.getFentrtyMemo());
             // 责任归属：取申请明细行responsible（审核时落库），写入金蝶分录自定义字段 Fresponsible
             retEntry.setResponsible(item.getResponsible() == null ? "" : item.getResponsible());
+            // 产线编码：用料清单自定义辅助核算 F_hll_Assistant1，同时回写 DB_MATERIAL_CALL_BATCH.LINE_CODE
+            retEntry.setLineCode(ppbom == null ? null : ppbom.getLineCode());
 
             String groupKey = pick.getStockOrgNumber() + "|" + moEntry.getPrdOrgNumber();
             retGroups.computeIfAbsent(groupKey,
@@ -1246,6 +1327,9 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
             feedEntry.setOperId(ppbomEntry.getOperId());
             feedEntry.setLocationId(batch.getLocationId());
             feedEntry.setMtoNo(ppbom.getMtoNo());
+            // 产线编码：优先取 DB_MATERIAL_CALL_BATCH.LINE_CODE（审核流程已回填），ppbom 兜底
+            feedEntry.setLineCode(batch.getLineCode() != null && !batch.getLineCode().isEmpty()
+                    ? batch.getLineCode() : ppbom.getLineCode());
             feedEntries.add(feedEntry);
         }
 
@@ -1412,9 +1496,47 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
             feedEntry.setOperId(ppbomEntry.getOperId());
             feedEntry.setLocationId(batch.getLocationId());
             feedEntry.setMtoNo(ppbom.getMtoNo());
+            // 产线编码：优先取 DB_MATERIAL_CALL_BATCH.LINE_CODE（审核流程已回填），ppbom 兜底
+            feedEntry.setLineCode(batch.getLineCode() != null && !batch.getLineCode().isEmpty()
+                    ? batch.getLineCode() : ppbom.getLineCode());
             feedEntries.add(feedEntry);
         }
+
+        // ===== 回填 PRD_ReturnMtrl 回链字段：returnBillFid / returnEntryId / returnEntrySeq =====
+        // 从 erpOrderNo（可能多单号CSV）查询每个退料单的分录，按 material+lot+qty 匹配回填
+        if (call.getErpOrderNo() != null && !call.getErpOrderNo().isEmpty() && !feedEntries.isEmpty()) {
+            String[] retBillNos = call.getErpOrderNo().split(",");
+            Map<String, KingdeeService.ReturnBillEntryRow> retKeyMap = new HashMap<>();
+            for (String billNo : retBillNos) {
+                List<KingdeeService.ReturnBillEntryRow> rows = kingdeeService.queryReturnBillEntries(billNo.trim());
+                for (KingdeeService.ReturnBillEntryRow row : rows) {
+                    String k = retEntryKey(row.getMaterialNumber(), row.getLotNumber(), row.getQty());
+                    retKeyMap.putIfAbsent(k, row);
+                }
+            }
+            int matched = 0, missed = 0;
+            for (KingdeeService.FeedOrderEntry fe : feedEntries) {
+                KingdeeService.ReturnBillEntryRow r = retKeyMap.get(
+                        retEntryKey(fe.getMaterialNumber(), fe.getLotNumber(), fe.getQty()));
+                if (r != null) {
+                    fe.setReturnBillFid(r.getBillFid());
+                    fe.setReturnEntryId(r.getEntryId());
+                    fe.setReturnEntrySeq(r.getEntrySeq());
+                    matched++;
+                } else {
+                    missed++;
+                }
+            }
+            log.info("[补退料] 申请{} PRD_FeedMtrl 回链匹配: 命中={}, 未命中={}",
+                    call.getCallNo(), matched, missed);
+        }
+
         return new FeedBuildResult(feedEntries, moEntryMap, ppbomMap, ppbomEntryMap);
+    }
+
+    /** 退料单分录匹配键：物料|批次|数量 */
+    private static String retEntryKey(String material, String lot, BigDecimal qty) {
+        return material + "|" + lot + "|" + (qty == null ? "" : qty.stripTrailingZeros().toPlainString());
     }
 
     /**

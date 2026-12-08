@@ -776,12 +776,12 @@ function statusLabel(s?: string) {
   }
   return map[s ?? ''] || s
 }
-function statusTagType(s?: string): '' | 'success' | 'warning' | 'danger' | 'info' {
-  const map: Record<string, any> = {
+function statusTagType(s?: string): 'success' | 'warning' | 'danger' | 'info' | undefined {
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info'> = {
     pending: 'warning', running: 'success', paused: 'info',
     completed: 'success', cancelled: 'info', failed: 'danger',
   }
-  return map[s ?? ''] || ''
+  return s ? map[s] : undefined
 }
 
 /** 剩余可领数量的颜色 class */
