@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.enterprise.brain.common.exception.BusinessException;
 import com.enterprise.brain.task.wage.dto.WageBatchMonthRequest;
 import com.enterprise.brain.task.wage.dto.WagePayStatReviewRequest;
+import com.enterprise.brain.task.wage.dto.WageRecalcRequest;
 import com.enterprise.brain.task.wage.dto.WageStaffVO;
 import com.enterprise.brain.task.wage.entity.WageGroup;
 import com.enterprise.brain.task.wage.entity.WageMaterial;
@@ -12,6 +13,7 @@ import com.enterprise.brain.task.wage.entity.WagePrice;
 import com.enterprise.brain.task.wage.mapper.WageGroupMapper;
 import com.enterprise.brain.task.wage.mapper.WageMaterialMapper;
 import com.enterprise.brain.task.wage.mapper.WagePayStatMapper;
+import com.enterprise.brain.task.wage.mapper.WageRecordMapper;
 import com.enterprise.brain.task.wage.mapper.WageStaffExtMapper;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -24,8 +26,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 计件复核（工资统计明细）：
@@ -50,6 +54,8 @@ public class WagePayStatService {
     private WageGroupMapper groupMapper;
     @Resource
     private WageStaffExtMapper staffExtMapper;
+    @Resource
+    private WageRecordMapper recordMapper;
     @Resource
     private WagePriceService priceService;
 
@@ -79,29 +85,40 @@ public class WagePayStatService {
     }
 
     /**
-     * 全量重新计算（手动点"重新计算"按钮时调用）
-     * <p>清除所有已开工/完工工单的 paystat 行，全量重建</p>
+     * 全量重新计算（手动点"重新计算"按钮时调用，支持策略化清除 + 月份过滤）
      */
     @Transactional(rollbackFor = Exception.class)
-    public int recalc(String operator) {
-        return doRecalc(operator, null);
+    public int recalc(WageRecalcRequest req) {
+        boolean clearReviewed = Boolean.TRUE.equals(req.getClearReviewed());
+        boolean clearAudited = Boolean.TRUE.equals(req.getClearAudited());
+        String operator = req.getOperator();
+        String month = req.getMonth();
+        return doRecalc(operator, null, month, clearReviewed, clearAudited);
     }
 
     /**
      * 按工单精确重新计算（开工/完工/改组别 时调用）
-     * <p>只清除并重建指定 task_no 的 paystat，不影响其他工单的数据</p>
+     * <p>只清除并重建指定 task_no 的 paystat，不影响其他工单的数据；
+     * 自动触发默认采用保守策略：只删未复核+已复核未审核行（保留已审核绑定的 wage_record 安全）</p>
      */
     @Transactional(rollbackFor = Exception.class)
     public int recalcForTask(String operator, String taskNo) {
-        return doRecalc(operator, taskNo);
+        return doRecalc(operator, taskNo, null, true, false);
     }
 
     /**
      * 核心重算逻辑
      * <p>基于 WageMaterial（工单用料明细）重建 paystat —— 此路径仍保留工价计算
      * （与一键报工路径不同，一键报工不含工价）</p>
+     *
+     * @param operator       操作人
+     * @param taskNo         指定工单（null = 全量）
+     * @param month          月份过滤（null = 全部月份）
+     * @param clearReviewed  是否清除「已复核未审核」行
+     * @param clearAudited   是否清除「已审核绑定 wage_no」行（会同步清理孤儿 wage_record）
      */
-    private int doRecalc(String operator, String taskNo) {
+    private int doRecalc(String operator, String taskNo, String month,
+                         boolean clearReviewed, boolean clearAudited) {
         // ===== Step 1: 查询 wage_material（只算"完工"的，开工中的不算工资） =====
         LambdaQueryWrapper<WageMaterial> wrapper = new LambdaQueryWrapper<WageMaterial>()
                 .eq(WageMaterial::getBizStatus, "完工")
@@ -110,6 +127,15 @@ public class WagePayStatService {
                 .eq(WageMaterial::getDeleted, 0);
         if (taskNo != null && !taskNo.isEmpty()) {
             wrapper.eq(WageMaterial::getTaskNo, taskNo);
+        }
+        // 月份过滤 —— 只扫 start_time 属于指定 YYYY-MM 的用料明细
+        if (month != null && !month.isEmpty()) {
+            String startRange = month + "-01";
+            // 次月1号：用 LocalDate 算，但这里用字符串格式处理简单
+            // SQL Server 比较字符串日期 '2026-12-01' < start_time < '2027-01-01' 能正确工作
+            String nextMonth = calcNextMonth(month);
+            wrapper.ge(WageMaterial::getStartTime, startRange)
+                   .lt(WageMaterial::getStartTime, nextMonth);
         }
         List<WageMaterial> materials = materialMapper.selectList(wrapper);
 
@@ -125,9 +151,32 @@ public class WagePayStatService {
             byTask.computeIfAbsent(m.getTaskNo(), k -> new ArrayList<>()).add(m);
         }
 
-        // ===== Step 3: 按工单精确清除旧 paystat =====
+        // ===== Step 3: 按工单精确清除旧 paystat（策略化） =====
+        Set<String> affectedWageNos = new HashSet<>();
+        int deletedRows = 0;
         for (String tn : byTask.keySet()) {
-            payStatMapper.deleteAllByTaskNo(tn);
+            // 收集该工单下所有绑定了 wage_no 的 wage_no 列表（用于后续清理孤儿）
+            if (clearAudited) {
+                affectedWageNos.addAll(payStatMapper.selectWageNosByTaskNo(tn));
+            }
+            int n = payStatMapper.deleteByTaskNoWithPolicy(tn, clearReviewed, clearAudited);
+            deletedRows += n;
+        }
+
+        // ===== Step 3.5: 清理孤儿 wage_record（仅 clearAudited=true 时） =====
+        if (clearAudited && !affectedWageNos.isEmpty()) {
+            int orphanCleaned = 0;
+            for (String wn : affectedWageNos) {
+                int remaining = payStatMapper.countByWageNo(wn);
+                if (remaining == 0) {
+                    int del = recordMapper.deleteByWageNo(wn);
+                    orphanCleaned += del;
+                    log.info("[工资核算] recalc 清理孤儿 wage_record: wage_no={}", wn);
+                } else {
+                    log.info("[工资核算] recalc 保留 wage_record={}（仍有 {} 条 paystat 引用）", wn, remaining);
+                }
+            }
+            log.info("[工资核算] recalc 清理孤儿 wage_record 完成：清理 {} 条", orphanCleaned);
         }
 
         // ===== Step 4: 逐工单重建 paystat =====
@@ -181,7 +230,7 @@ public class WagePayStatService {
 
             // 4.4 计算分摊 + 生成 paystat 行
             LocalDateTime startTime = items.get(0).getStartTime();
-            String month = startTime.format(MONTH_FMT);
+            String wageMonth = startTime.format(MONTH_FMT);
 
             for (WageStaffVO mem : members) {
                 BigDecimal coef = mem.getCoef() == null ? BigDecimal.ZERO : mem.getCoef();
@@ -191,7 +240,7 @@ public class WagePayStatService {
                 for (ItemCalc c : calcs) {
                     WageMaterial m = c.item;
                     WagePayStat ps = new WagePayStat();
-                    ps.setWageMonth(month);
+                    ps.setWageMonth(wageMonth);
                     ps.setTaskNo(tn);
                     ps.setGroupId(groupId);
                     ps.setGroupName(groupName);
@@ -222,8 +271,9 @@ public class WagePayStatService {
         for (WagePayStat ps : toInsert) {
             payStatMapper.insert(ps);
         }
-        log.info("[工资核算] recalc 完成（{}）：生成 {} 行",
-                taskNo == null ? "全量" : "taskNo=" + taskNo, toInsert.size());
+        log.info("[工资核算] recalc 完成（{}，clearReviewed={}, clearAudited={}）：删除 {} 行，生成 {} 行",
+                taskNo == null ? "全量" : "taskNo=" + taskNo,
+                clearReviewed, clearAudited, deletedRows, toInsert.size());
         return toInsert.size();
     }
 
@@ -236,10 +286,17 @@ public class WagePayStatService {
         WagePayStat ps = payStatMapper.selectById(id);
         if (ps == null) throw new BusinessException("明细不存在或已删除");
 
+        // ===== 用户指定工序名则覆盖（同一物料有多条不同工序单价时） =====
+        String effectiveProcessName = ps.getProcessName();
+        if (req.getProcessName() != null && !req.getProcessName().trim().isEmpty()) {
+            effectiveProcessName = req.getProcessName().trim();
+            ps.setProcessName(effectiveProcessName); // 落库反映用户选择
+        }
+
         // ===== 校验单价 =====
-        WagePrice price = priceService.matchPrice(ps.getMaterialCode(), ps.getProcessName());
+        WagePrice price = priceService.matchPrice(ps.getMaterialCode(), effectiveProcessName);
         if (price == null) {
-            throw new BusinessException("物料 " + ps.getMaterialCode() + " 未匹配到有效单价，无法复核");
+            throw new BusinessException("物料 " + ps.getMaterialCode() + "（工序：" + effectiveProcessName + "）未匹配到有效单价，无法复核");
         }
 
         // ===== 设置工资月份 =====
@@ -321,4 +378,21 @@ public class WagePayStatService {
     }
 
     private record ItemCalc(WageMaterial item, BigDecimal price, BigDecimal detailAmount) {}
+
+    /**
+     * 计算下一个月（YYYY-MM → YYYY-MM），用于 SQL < start_time < nextMonth
+     */
+    private String calcNextMonth(String month) {
+        // month 格式：YYYY-MM，简单处理跨年
+        String[] parts = month.split("-");
+        int year = Integer.parseInt(parts[0]);
+        int m = Integer.parseInt(parts[1]);
+        if (m == 12) {
+            year++;
+            m = 1;
+        } else {
+            m++;
+        }
+        return String.format("%04d-%02d", year, m);
+    }
 }

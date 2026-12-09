@@ -114,6 +114,10 @@ public class WagePayStat implements Serializable {
     @TableField(exist = false)
     private BigDecimal autoPrice;
 
+    @Schema(description = "入库数量（从金蝶 PRD_INSTOCK 同步，NULL 表示未同步）")
+    @TableField("instock_qty")
+    private BigDecimal instockQty;
+
     private Integer deleted;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

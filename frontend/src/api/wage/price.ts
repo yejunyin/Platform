@@ -13,6 +13,11 @@ export function listPrice(params?: PriceQuery) {
   return request.get<unknown, R<WagePrice[]>>(BASE, { params })
 }
 
+/** 复核弹窗用：查询某物料所有当前有效单价 */
+export function listPriceCandidates(materialCode: string) {
+  return request.get<unknown, R<WagePrice[]>>(`${BASE}/candidates`, { params: { materialCode } })
+}
+
 export function savePrice(data: Partial<WagePrice>) {
   if (data.id) {
     return request.put<unknown, R<WagePrice>>(`${BASE}/${data.id}`, data)

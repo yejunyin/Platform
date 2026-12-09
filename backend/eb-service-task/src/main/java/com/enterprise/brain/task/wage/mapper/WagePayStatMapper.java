@@ -14,32 +14,41 @@ import java.util.List;
 public interface WagePayStatMapper extends BaseMapper<WagePayStat> {
 
     /**
-     * 重新计算前物理清空（仅清除未复核行，已复核的保留，避免覆盖复核人/复核时间）
-     * @deprecated 全局删除存在重复风险：多工单分批开工时，已复核行被保留但同工单新行重复插入，
-     *             改用 {@link #deleteUnreviewedByTaskNo(String)} 按工单精确处理
+     * 按工单精确清除 —— 策略化删除
+     * <p>删除条件固定包含 reviewer IS NULL（未复核），其余由 clearReviewed / clearAudited 决定：
+     * <ul>
+     *   <li>clearReviewed=true  → 额外删 reviewer IS NOT NULL 但 wage_no 为空（已复核未审核）</li>
+     *   <li>clearAudited=true    → 额外删 wage_no 不为空（已审核绑定）</li>
+     * </ul>
      */
-    @Deprecated
-    @Delete("DELETE FROM wage_pay_stat WHERE reviewer IS NULL")
-    int deleteUnreviewed();
+    @Delete("<script>" +
+            "DELETE FROM wage_pay_stat WHERE task_no = #{taskNo} AND deleted = 0 " +
+            "AND (reviewer IS NULL " +
+            "<if test='clearReviewed'> OR (reviewer IS NOT NULL AND (wage_no IS NULL OR wage_no = ''))</if>" +
+            "<if test='clearAudited'> OR (wage_no IS NOT NULL AND wage_no != '')</if>" +
+            ")" +
+            "</script>")
+    int deleteByTaskNoWithPolicy(@Param("taskNo") String taskNo,
+                                @Param("clearReviewed") boolean clearReviewed,
+                                @Param("clearAudited") boolean clearAudited);
 
     /**
-     * 全表物理清空（仅在彻底重置工资体系时使用，慎用）
+     * 查询指定工单下所有被 wage_no 绑定了的明细涉及的 wage_no 列表
+     * <p>用于 clearAudited 时收集孤儿 wage_record 的清理目标</p>
      */
+    @Select("SELECT DISTINCT wage_no FROM wage_pay_stat WHERE task_no = #{taskNo} " +
+            "AND wage_no IS NOT NULL AND wage_no != '' AND deleted = 0")
+    List<String> selectWageNosByTaskNo(@Param("taskNo") String taskNo);
+
+    /**
+     * 检查指定 wage_no 在 paystat 表中是否还有剩余明细（清理 wage_record 前的兜底检查）
+     */
+    @Select("SELECT COUNT(*) FROM wage_pay_stat WHERE wage_no = #{wageNo} AND deleted = 0")
+    int countByWageNo(@Param("wageNo") String wageNo);
+
+    /** 全表物理清空（仅彻底重置工资体系时使用，慎用） */
     @Delete("DELETE FROM wage_pay_stat")
     int deleteAllPhysical();
-
-    /**
-     * 按生产任务单号精确清除未复核行
-     * <p>recalc 按工单逐个重建，确保：已复核行保留 + 同工单未复核行清除 + 重建当前全量</p>
-     */
-    @Delete("DELETE FROM wage_pay_stat WHERE task_no = #{taskNo} AND reviewer IS NULL")
-    int deleteUnreviewedByTaskNo(@Param("taskNo") String taskNo);
-
-    /**
-     * 全表物理清空（指定工单，仅彻底重置某工单工资数据时使用）
-     */
-    @Delete("DELETE FROM wage_pay_stat WHERE task_no = #{taskNo}")
-    int deleteAllByTaskNo(@Param("taskNo") String taskNo);
 
     /**
      * 已出现过的工资月份（倒序，供下拉）
@@ -57,7 +66,7 @@ public interface WagePayStatMapper extends BaseMapper<WagePayStat> {
             "       product_name, unit, work_price, qty, amount, start_time, process_name, " +
             "       sub_material_code AS material_code, sub_material_name, sub_qty, sub_price, " +
             "       detail_amount, group_amount, coef, share_ratio, reviewer, review_time, " +
-            "       entry_user, remark, wage_no, deleted, create_time, update_time " +
+            "       entry_user, remark, wage_no, instock_qty, deleted, create_time, update_time " +
             "FROM wage_pay_stat WHERE deleted = 0 " +
             "<if test='month != null and month != \"\"'> AND wage_month = #{month} </if>" +
             "<if test='groupId != null'> AND group_id = #{groupId} </if>" +
@@ -75,6 +84,16 @@ public interface WagePayStatMapper extends BaseMapper<WagePayStat> {
                                      @Param("groupId") Long groupId,
                                      @Param("keyword") String keyword,
                                      @Param("reviewStatus") String reviewStatus);
+
+    /**
+     * 查需要同步入库数量的行：instock_qty IS NULL 或 = 0 的才去查金蝶，
+     * 已经 > 0 的视为已锁定（入库数量不会再变），跳过。
+     */
+    @Select("SELECT id, task_no, sub_material_code AS material_code, instock_qty " +
+            "FROM wage_pay_stat WHERE deleted = 0 " +
+            "AND task_no IS NOT NULL AND sub_material_code IS NOT NULL " +
+            "AND (instock_qty IS NULL OR instock_qty = 0)")
+    List<WagePayStat> selectListForInstockSync();
 
     /**
      * 工资驳回时回滚：清空指定月份+工号下所有已复核明细的 reviewer/review_time **及 wage_no**
@@ -101,4 +120,20 @@ public interface WagePayStatMapper extends BaseMapper<WagePayStat> {
      */
     @Update("UPDATE wage_pay_stat SET wage_no = NULL WHERE wage_no = #{wageNo} AND deleted = 0")
     int clearWageNoByWageNo(@Param("wageNo") String wageNo);
+
+    /**
+     * 一键复核 —— 计数：未复核 + 单价>0 + 入库数量已同步 + 入库数量 = 报工数量
+     */
+    @Select("SELECT COUNT(*) FROM wage_pay_stat WHERE deleted = 0 AND reviewer IS NULL " +
+            "AND work_price > 0 AND instock_qty IS NOT NULL AND instock_qty = qty")
+    int countForAutoReview();
+
+    /**
+     * 一键复核 —— 执行批量复核
+     * <p>条件：reviewer IS NULL + work_price > 0 + instock_qty = qty</p>
+     */
+    @Update("UPDATE wage_pay_stat SET reviewer = #{reviewer}, review_time = GETDATE() " +
+            "WHERE deleted = 0 AND reviewer IS NULL " +
+            "AND work_price > 0 AND instock_qty IS NOT NULL AND instock_qty = qty")
+    int autoReview(@Param("reviewer") String reviewer);
 }

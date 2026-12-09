@@ -142,4 +142,23 @@ public class WagePriceService {
         List<WagePrice> list = priceMapper.selectList(byMaterial);
         return list.isEmpty() ? null : list.get(0);
     }
+
+    /**
+     * 查询某物料所有当前有效单价（按工序名分条返回，用于复核时让用户选工序）
+     */
+    public List<WagePrice> listValidByMaterialCode(String materialCode) {
+        if (materialCode == null || materialCode.trim().isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        String code = materialCode.trim();
+        java.time.LocalDate today = java.time.LocalDate.now();
+        LambdaQueryWrapper<WagePrice> qw = new LambdaQueryWrapper<WagePrice>()
+                .eq(WagePrice::getMaterialCode, code)
+                .eq(WagePrice::getStatus, "启用")
+                .and(w -> w.isNull(WagePrice::getEffectiveDate).or().le(WagePrice::getEffectiveDate, today))
+                .and(w -> w.isNull(WagePrice::getExpiryDate).or().ge(WagePrice::getExpiryDate, today))
+                .orderByDesc(WagePrice::getEffectiveDate)
+                .orderByDesc(WagePrice::getId);
+        return priceMapper.selectList(qw);
+    }
 }

@@ -235,6 +235,14 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_wage_pay_stat_task' AN
 GO
 
 -- ------------------------------------------------------------
+-- wage_pay_stat 增量字段：入库数量（从金蝶 PRD_INSTOCK 同步）
+-- 已存在时跳过，避免重复执行报错
+-- ------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('wage_pay_stat') AND name = 'instock_qty')
+    ALTER TABLE [wage_pay_stat] ADD [instock_qty] DECIMAL(18,4) NULL;
+GO
+
+-- ------------------------------------------------------------
 -- 9. 工资表（个人月度工资，审核流转）wage_record
 --    工资单号规则 WG{YYYYMM}-{工号}，审核时按需生成
 -- ------------------------------------------------------------

@@ -129,6 +129,11 @@ export interface WagePayStat {
   hasPrice?: boolean
   /** 复核时自动带出的单价（列表查询时动态匹配返回，非持久化） */
   autoPrice?: number
+  wageNo?: string
+  /** 入库数量（从金蝶 PRD_INSTOCK 同步，undefined 表示未同步） */
+  instockQty?: number
+  createTime?: string
+  updateTime?: string
 }
 
 /** 工资汇总行 */

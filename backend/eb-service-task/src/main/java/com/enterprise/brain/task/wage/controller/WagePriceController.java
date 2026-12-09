@@ -27,6 +27,12 @@ public class WagePriceController {
         return Result.success(priceService.list(processName, status, keyword));
     }
 
+    /** 复核弹窗用：查询某物料所有当前有效单价（按工序名分组） */
+    @GetMapping("/candidates")
+    public Result<List<WagePrice>> candidates(@RequestParam String materialCode) {
+        return Result.success(priceService.listValidByMaterialCode(materialCode));
+    }
+
     @PostMapping
     public Result<WagePrice> save(@RequestBody WagePrice price) {
         return Result.success("保存成功", priceService.save(price));

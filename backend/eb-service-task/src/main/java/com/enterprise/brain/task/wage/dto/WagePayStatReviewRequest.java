@@ -23,4 +23,7 @@ public class WagePayStatReviewRequest {
     /** 复核人（当前登录账户名） */
     @NotBlank(message = "未获取到当前登录用户，无法复核")
     private String reviewer;
+
+    /** 指定工序名：当同一物料有多条不同工序单价时，复核可指定用哪个工序的单价（null=沿用 paystat 原有工序名匹配） */
+    private String processName;
 }
