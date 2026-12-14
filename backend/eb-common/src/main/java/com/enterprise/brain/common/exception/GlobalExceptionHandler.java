@@ -46,7 +46,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RuntimeException.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<Void> handleRuntimeException(RuntimeException e, HttpServletRequest request) {
-        log.warn("运行时异常 | {} | 原因: {}", request.getRequestURI(), e.getMessage());
+        log.error("运行时异常 | {} | 完整堆栈: ", request.getRequestURI(), e);
         return Result.error(ResultCode.INTERNAL_SERVER_ERROR, e.getMessage());
     }
 

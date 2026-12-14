@@ -18,9 +18,10 @@
         </el-select>
         <el-button class="btn-primary" @click="load">查询</el-button>
         <el-button class="btn-primary" @click="openAdd">新增单价</el-button>
+        <el-button :loading="exporting" @click="onExport">导出</el-button>
       </div>
 
-      <el-table :data="list" v-loading="loading" border stripe class="data-table">
+      <el-table :data="pagedList" v-loading="loading" border stripe class="data-table" :height="tableHeight">
         <el-table-column label="物料编码" prop="materialCode" width="160" />
         <el-table-column label="工序" prop="processName" width="120">
           <template #default="{ row }">{{ row.processName || '—' }}</template>
@@ -46,6 +47,17 @@
           </template>
         </el-table-column>
       </el-table>
+
+      <div class="pagination-wrap">
+        <el-pagination
+          v-model:current-page="page.current"
+          v-model:page-size="page.size"
+          :page-sizes="[20, 50, 100]"
+          :total="list.length"
+          layout="total, sizes, prev, pager, next"
+          background
+        />
+      </div>
 
       <el-dialog v-model="dialog.visible" :title="dialog.isEdit ? '编辑单价' : '新增单价'" width="500px" append-to-body>
         <el-form :model="form" label-width="110px">
@@ -83,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listPrice, savePrice, deletePrice } from '@/api/wage/price'
 import { listProcess } from '@/api/wage/process'
@@ -96,7 +108,18 @@ onMounted(() => {
 
 const loading = ref(false)
 const saving = ref(false)
+const exporting = ref(false)
 const list = ref<WagePrice[]>([])
+const page = reactive({ current: 1, size: 20 })
+const tableHeight = ref(window.innerHeight * 0.8)
+const onResize = () => (tableHeight.value = window.innerHeight * 0.8)
+onMounted(() => window.addEventListener('resize', onResize))
+onBeforeUnmount(() => window.removeEventListener('resize', onResize))
+
+const pagedList = computed(() => {
+  const start = (page.current - 1) * page.size
+  return list.value.slice(start, start + page.size)
+})
 const processList = ref<WageProcess[]>([])
 const query = reactive({ processName: '', status: '', keyword: '' })
 const dialog = reactive({ visible: false, isEdit: false, id: '' as string })
@@ -127,6 +150,7 @@ async function load() {
       keyword: query.keyword || undefined,
     })
     list.value = data || []
+    page.current = 1
   } finally {
     loading.value = false
   }
@@ -194,6 +218,43 @@ async function onDelete(row: WagePrice) {
   ElMessage.success('已删除')
   load()
 }
+
+async function onExport() {
+  if (list.value.length === 0) {
+    ElMessage.warning('当前查询结果为空，无数据可导出')
+    return
+  }
+  exporting.value = true
+  try {
+    const mod = await import('xlsx')
+    const XLSX = (mod.default ?? mod) as typeof import('xlsx')
+    if (!XLSX || !XLSX.writeFile) throw new Error('xlsx 模块加载异常')
+    const HEADERS = ['物料编码', '工序', '单价(元)', '生效日期', '失效日期', '状态']
+    const data = list.value.map((r) => [
+      r.materialCode ?? '',
+      r.processName ?? '',
+      r.unitPrice ?? '',
+      r.effectiveDate ?? '',
+      r.expiryDate ?? '长期',
+      r.status ?? '启用',
+    ])
+    const ws = XLSX.utils.aoa_to_sheet([HEADERS, ...data])
+    ws['!cols'] = [{ wch: 20 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 8 }]
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, '单价工序资料')
+    const now = new Date()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const fname = `单价工序资料_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.xlsx`
+    XLSX.writeFile(wb, fname)
+    ElMessage.success(`已导出 ${list.value.length} 条记录`)
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e)
+    console.error('[单价工序资料] 导出失败:', e)
+    ElMessage.error('导出失败：' + msg)
+  } finally {
+    exporting.value = false
+  }
+}
 </script>
 
 <style scoped lang="scss">
@@ -227,5 +288,10 @@ async function onDelete(row: WagePrice) {
   color: $text-secondary;
   border-color: $border-light;
   background: rgba(122, 141, 166, 0.08);
+}
+.pagination-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>

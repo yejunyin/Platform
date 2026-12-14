@@ -119,29 +119,32 @@ public class WagePayStatService {
      */
     private int doRecalc(String operator, String taskNo, String month,
                          boolean clearReviewed, boolean clearAudited) {
-        // ===== Step 1: 查询 wage_material（只算"完工"的，开工中的不算工资） =====
+        // ===== Step 1: 查询 wage_material =====
         LambdaQueryWrapper<WageMaterial> wrapper = new LambdaQueryWrapper<WageMaterial>()
-                .eq(WageMaterial::getBizStatus, "完工")
-                .isNotNull(WageMaterial::getStartTime)
-                .isNotNull(WageMaterial::getGroupId)
                 .eq(WageMaterial::getDeleted, 0);
         if (taskNo != null && !taskNo.isEmpty()) {
             wrapper.eq(WageMaterial::getTaskNo, taskNo);
         }
-        // 月份过滤 —— 只扫 start_time 属于指定 YYYY-MM 的用料明细
+        // 月份过滤 —— 优先 start_time，无 start_time 时用 create_time 兜底
         if (month != null && !month.isEmpty()) {
-            String startRange = month + "-01";
-            // 次月1号：用 LocalDate 算，但这里用字符串格式处理简单
-            // SQL Server 比较字符串日期 '2026-12-01' < start_time < '2027-01-01' 能正确工作
-            String nextMonth = calcNextMonth(month);
-            wrapper.ge(WageMaterial::getStartTime, startRange)
-                   .lt(WageMaterial::getStartTime, nextMonth);
+            String[] ymd = month.split("-");
+            java.time.LocalDate startDate = java.time.LocalDate.of(
+                    Integer.parseInt(ymd[0]), Integer.parseInt(ymd[1]), 1);
+            java.time.LocalDate endDate = startDate.plusMonths(1);
+            wrapper.and(w -> w.ge(WageMaterial::getStartTime, startDate.atStartOfDay())
+                              .lt(WageMaterial::getStartTime, endDate.atStartOfDay())
+                    .or(w2 -> w2.isNull(WageMaterial::getStartTime)
+                              .ge(WageMaterial::getCreateTime, startDate.atStartOfDay())
+                              .lt(WageMaterial::getCreateTime, endDate.atStartOfDay())));
         }
         List<WageMaterial> materials = materialMapper.selectList(wrapper);
 
+        // ===== Step 0.5: 一键报工 paystat 系数刷新 =====
+        int refreshed = refreshCoefAndRatio(operator, taskNo, month);
+
         if (materials.isEmpty()) {
-            log.warn("[工资核算] recalc{}：没有符合条件的用料明细",
-                    taskNo == null ? "" : "(taskNo=" + taskNo + ")");
+            log.warn("[工资核算] recalc{}：没有符合条件的用料明细（已刷新系数 {} 行）",
+                    taskNo == null ? "" : "(taskNo=" + taskNo + ")", refreshed);
             return 0;
         }
 
@@ -155,7 +158,6 @@ public class WagePayStatService {
         Set<String> affectedWageNos = new HashSet<>();
         int deletedRows = 0;
         for (String tn : byTask.keySet()) {
-            // 收集该工单下所有绑定了 wage_no 的 wage_no 列表（用于后续清理孤儿）
             if (clearAudited) {
                 affectedWageNos.addAll(payStatMapper.selectWageNosByTaskNo(tn));
             }
@@ -180,10 +182,25 @@ public class WagePayStatService {
         }
 
         // ===== Step 4: 逐工单重建 paystat =====
-        Map<Long, WageGroup> groupCache = new HashMap<>();
-        Map<Long, List<WageStaffVO>> memberCache = new HashMap<>();
+        // 4.0 统一取「林柏丝印小组」的成员（所有工单都按这个组成员工资分摊）
+        final String TARGET_GROUP_NAME = "林柏丝印";
+        WageGroup targetGroup = groupMapper.selectOne(
+                new LambdaQueryWrapper<WageGroup>().eq(WageGroup::getGroupName, TARGET_GROUP_NAME));
+        if (targetGroup == null) {
+            throw new BusinessException("未找到小组：" + TARGET_GROUP_NAME + "，请先在人员小组页面创建该小组");
+        }
+        List<WageStaffVO> members = staffExtMapper.selectActiveMembers(targetGroup.getId());
+        if (members.isEmpty()) {
+            throw new BusinessException("小组「" + TARGET_GROUP_NAME + "」没有在职成员，请先在人员小组页面维护成员");
+        }
 
-        int skippedNoPrice = 0, skippedNoMember = 0, skippedNoCoef = 0;
+        // coefSum 兜底：如果组员都没有有效系数，coef 统一按 1 处理（平均分）
+        BigDecimal coefSum = BigDecimal.ZERO;
+        for (WageStaffVO mem : members) {
+            if (mem.getCoef() != null) coefSum = coefSum.add(mem.getCoef());
+        }
+        final BigDecimal finalCoefSum = coefSum.signum() > 0 ? coefSum : BigDecimal.valueOf(members.size());
+
         List<WagePayStat> toInsert = new ArrayList<>();
 
         for (Map.Entry<String, List<WageMaterial>> entry : byTask.entrySet()) {
@@ -202,67 +219,33 @@ public class WagePayStatService {
                 groupAmount = groupAmount.add(detailAmount);
                 calcs.add(new ItemCalc(m, subPrice, detailAmount));
             }
-            if (groupAmount.signum() <= 0) {
-                skippedNoPrice++;
-                continue;
-            }
 
-            // 4.2 取组员
+            // 4.2 物料归属的 groupId/groupName（仅用于写入 paystat，决定显示的小组）
             Long groupId = items.get(0).getGroupId();
-            WageGroup group = groupCache.computeIfAbsent(groupId, groupMapper::selectById);
-            String groupName = group == null ? null : group.getGroupName();
-
-            List<WageStaffVO> members = memberCache.computeIfAbsent(groupId, staffExtMapper::selectActiveMembers);
-            if (members.isEmpty()) {
-                skippedNoMember++;
-                continue;
+            String groupName = null;
+            if (groupId != null) {
+                WageGroup g = groupMapper.selectById(groupId);
+                groupName = g == null ? null : g.getGroupName();
             }
 
-            // 4.3 计算系数和
-            BigDecimal coefSum = BigDecimal.ZERO;
-            for (WageStaffVO mem : members) {
-                if (mem.getCoef() != null) coefSum = coefSum.add(mem.getCoef());
-            }
-            if (coefSum.signum() <= 0) {
-                skippedNoCoef++;
-                continue;
-            }
-
-            // 4.4 计算分摊 + 生成 paystat 行
+            // 4.3 wageMonth 兜底
             LocalDateTime startTime = items.get(0).getStartTime();
-            String wageMonth = startTime.format(MONTH_FMT);
+            String wageMonth = startTime != null
+                    ? startTime.format(MONTH_FMT)
+                    : LocalDateTime.now().format(MONTH_FMT);
 
+            // 4.4 统一按林柏丝印小组的成员分摊
             for (WageStaffVO mem : members) {
-                BigDecimal coef = mem.getCoef() == null ? BigDecimal.ZERO : mem.getCoef();
-                BigDecimal ratio = coef.divide(coefSum, 4, RoundingMode.HALF_UP);
+                BigDecimal coef = mem.getCoef() != null && coefSum.signum() > 0
+                        ? mem.getCoef() : BigDecimal.ONE;
+                BigDecimal ratio = coef.divide(finalCoefSum, 4, RoundingMode.HALF_UP);
                 BigDecimal personalAmount = groupAmount.multiply(ratio).setScale(2, RoundingMode.HALF_UP);
 
                 for (ItemCalc c : calcs) {
                     WageMaterial m = c.item;
-                    WagePayStat ps = new WagePayStat();
-                    ps.setWageMonth(wageMonth);
-                    ps.setTaskNo(tn);
-                    ps.setGroupId(groupId);
-                    ps.setGroupName(groupName);
-                    ps.setStaffName(mem.getRealName());
-                    ps.setStaffNo(mem.getUsername());
-                    ps.setJobType(mem.getJobType());
-                    ps.setUnit(m.getUnit());
-                    ps.setWorkPrice(c.price);
-                    ps.setQty(m.getQty());
-                    ps.setAmount(personalAmount);
-                    ps.setStartTime(m.getStartTime());
-                    ps.setProcessName(m.getProcessName());
-                    ps.setMaterialCode(m.getMaterialCode());
-                    ps.setSubMaterialName(m.getMaterialName());
-                    ps.setSubQty(m.getQty());
-                    ps.setSubPrice(c.price);
-                    ps.setDetailAmount(c.detailAmount);
-                    ps.setGroupAmount(groupAmount);
-                    ps.setCoef(coef);
-                    ps.setShareRatio(ratio);
-                    ps.setEntryUser(operator);
-                    toInsert.add(ps);
+                    toInsert.add(buildPaystat(wageMonth, tn, groupId, groupName,
+                            mem.getRealName(), mem.getUsername(), mem.getJobType(),
+                            c, m, personalAmount, groupAmount, coef, ratio, operator));
                 }
             }
         }
@@ -271,10 +254,92 @@ public class WagePayStatService {
         for (WagePayStat ps : toInsert) {
             payStatMapper.insert(ps);
         }
-        log.info("[工资核算] recalc 完成（{}，clearReviewed={}, clearAudited={}）：删除 {} 行，生成 {} 行",
+
+        log.info("[工资核算] recalc 完成（{}，clearReviewed={}, clearAudited={}）：删除 {} 行，重建 {} 行，刷新系数 {} 行",
                 taskNo == null ? "全量" : "taskNo=" + taskNo,
-                clearReviewed, clearAudited, deletedRows, toInsert.size());
+                clearReviewed, clearAudited, deletedRows, toInsert.size(), refreshed);
         return toInsert.size();
+    }
+
+    /**
+     * 刷新系数 + 分摊比例 + 金额：
+     * 按 wage_pay_stat.group_id 查当前小组成员系数，覆盖旧 coef、重算 shareRatio。
+     * 如果 detailAmount 已算出（单价×数量），按新比例重算 amount。
+     * 覆盖所有 paystat（包括 wage_material 重建的和一键报工生成的）。
+     */
+    private int refreshCoefAndRatio(String operator, String taskNo, String month) {
+        LambdaQueryWrapper<WagePayStat> qw = new LambdaQueryWrapper<WagePayStat>()
+                .eq(WagePayStat::getDeleted, 0)
+                .isNotNull(WagePayStat::getGroupId);
+        if (taskNo != null && !taskNo.isEmpty()) qw.eq(WagePayStat::getTaskNo, taskNo);
+        if (month != null && !month.isEmpty()) qw.eq(WagePayStat::getWageMonth, month);
+
+        List<WagePayStat> rows = payStatMapper.selectList(qw);
+        if (rows.isEmpty()) return 0;
+
+        // 按 group_id 分组，同时缓存当前成员系数
+        Map<Long, List<WagePayStat>> byGroup = new HashMap<>();
+        Map<Long, BigDecimal> coefSumCache = new HashMap<>();
+        Map<Long, Map<String, BigDecimal>> memberCoefCache = new HashMap<>();
+
+        for (WagePayStat r : rows) {
+            byGroup.computeIfAbsent(r.getGroupId(), k -> new ArrayList<>()).add(r);
+        }
+
+        int updated = 0;
+        for (Map.Entry<Long, List<WagePayStat>> entry : byGroup.entrySet()) {
+            Long groupId = entry.getKey();
+            List<WagePayStat> groupRows = entry.getValue();
+
+            // 查当前成员系数
+            List<WageStaffVO> members = staffExtMapper.selectActiveMembers(groupId);
+            if (members.isEmpty()) continue;
+
+            // 成员 key = staffNo（工号），coef 是最新值
+            Map<String, BigDecimal> memberCoefMap = new HashMap<>();
+            BigDecimal coefSum = BigDecimal.ZERO;
+            for (WageStaffVO m : members) {
+                BigDecimal c = m.getCoef() == null ? BigDecimal.ZERO : m.getCoef();
+                memberCoefMap.put(m.getUsername(), c);
+                coefSum = coefSum.add(c);
+            }
+            if (coefSum.signum() <= 0) continue;
+            coefSumCache.put(groupId, coefSum);
+            memberCoefCache.put(groupId, memberCoefMap);
+
+            // 组内每条：按 staffNo 匹配新 coef → 重算 ratio → 重算 amount
+            for (WagePayStat ps : groupRows) {
+                String staffNo = ps.getStaffNo();
+                BigDecimal oldCoef = ps.getCoef() == null ? BigDecimal.ZERO : ps.getCoef();
+                BigDecimal oldRatio = ps.getShareRatio();
+
+                BigDecimal newCoef = memberCoefMap.getOrDefault(staffNo, BigDecimal.ZERO);
+                BigDecimal newRatio = newCoef.divide(coefSum, 4, RoundingMode.HALF_UP);
+
+                // 系数和分摊比例都没变化就跳过，避免不必要的 update
+                if (oldRatio != null
+                        && newCoef.compareTo(oldCoef) == 0
+                        && newRatio.compareTo(oldRatio) == 0) {
+                    continue;
+                }
+
+                ps.setCoef(newCoef);
+                ps.setShareRatio(newRatio);
+
+                // 如果 detailAmount 已有值，按新比例重算 amount
+                BigDecimal detailAmt = ps.getDetailAmount();
+                if (detailAmt == null && ps.getSubPrice() != null && ps.getSubQty() != null) {
+                    detailAmt = ps.getSubQty().multiply(ps.getSubPrice()).setScale(2, RoundingMode.HALF_UP);
+                }
+                if (detailAmt != null) {
+                    ps.setAmount(detailAmt.multiply(newRatio).setScale(2, RoundingMode.HALF_UP));
+                }
+
+                payStatMapper.updateById(ps);
+                updated++;
+            }
+        }
+        return updated;
     }
 
     /**
@@ -377,22 +442,41 @@ public class WagePayStatService {
         return t.isEmpty() ? null : t;
     }
 
-    private record ItemCalc(WageMaterial item, BigDecimal price, BigDecimal detailAmount) {}
-
     /**
-     * 计算下一个月（YYYY-MM → YYYY-MM），用于 SQL < start_time < nextMonth
+     * 构建一条 WagePayStat（供分支 A / 分支 B 共用）
      */
-    private String calcNextMonth(String month) {
-        // month 格式：YYYY-MM，简单处理跨年
-        String[] parts = month.split("-");
-        int year = Integer.parseInt(parts[0]);
-        int m = Integer.parseInt(parts[1]);
-        if (m == 12) {
-            year++;
-            m = 1;
-        } else {
-            m++;
-        }
-        return String.format("%04d-%02d", year, m);
+    private WagePayStat buildPaystat(String wageMonth, String taskNo,
+                                     Long groupId, String groupName,
+                                     String staffName, String staffNo, String jobType,
+                                     ItemCalc c, WageMaterial m,
+                                     BigDecimal personalAmount, BigDecimal groupAmount,
+                                     BigDecimal coef, BigDecimal ratio,
+                                     String operator) {
+        WagePayStat ps = new WagePayStat();
+        ps.setWageMonth(wageMonth);
+        ps.setTaskNo(taskNo);
+        ps.setGroupId(groupId);
+        ps.setGroupName(groupName);
+        ps.setStaffName(staffName);
+        ps.setStaffNo(staffNo);
+        ps.setJobType(jobType);
+        ps.setUnit(m.getUnit());
+        ps.setWorkPrice(c.price);
+        ps.setQty(m.getQty());
+        ps.setAmount(personalAmount);
+        ps.setStartTime(m.getStartTime());
+        ps.setProcessName(m.getProcessName());
+        ps.setMaterialCode(m.getMaterialCode());
+        ps.setSubMaterialName(m.getMaterialName());
+        ps.setSubQty(m.getQty());
+        ps.setSubPrice(c.price);
+        ps.setDetailAmount(c.detailAmount);
+        ps.setGroupAmount(groupAmount);
+        ps.setCoef(coef);
+        ps.setShareRatio(ratio);
+        ps.setEntryUser(operator);
+        return ps;
     }
+
+    private record ItemCalc(WageMaterial item, BigDecimal price, BigDecimal detailAmount) {}
 }

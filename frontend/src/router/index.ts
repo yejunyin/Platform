@@ -72,6 +72,18 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/task/WmsOneClickPick/index.vue'),
             meta: { title: '一键领料', icon: 'Lightning', hidden: true, domain: 'task' },
           },
+          {
+            path: 'box-inbound-create',
+            name: 'TaskBoxInboundCreate',
+            component: () => import('@/views/task/BoxInbound/Create.vue'),
+            meta: { title: '按箱入库', icon: 'Box', domain: 'task' },
+          },
+          {
+            path: 'box-inbound-bind',
+            name: 'TaskBoxInboundBind',
+            component: () => import('@/views/task/BoxInbound/Bind.vue'),
+            meta: { title: '绑箱推送', icon: 'Connection', hidden: true, domain: 'task' },
+          },
         ],
       },
       {

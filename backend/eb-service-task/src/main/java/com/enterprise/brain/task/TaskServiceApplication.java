@@ -12,7 +12,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication(scanBasePackages = {"com.enterprise.brain"})
 @EnableDiscoveryClient
 @EnableScheduling
-@MapperScan({"com.enterprise.brain.task.mapper", "com.enterprise.brain.task.wage.mapper", "com.enterprise.brain.task.wms.mapper", "com.enterprise.brain.task.wms.picktask.mapper", "com.enterprise.brain.task.wms.oneclickpick.mapper"})
+@MapperScan({"com.enterprise.brain.task.mapper", "com.enterprise.brain.task.wage.mapper", "com.enterprise.brain.task.wms.mapper", "com.enterprise.brain.task.wms.picktask.mapper", "com.enterprise.brain.task.wms.oneclickpick.mapper", "com.enterprise.brain.task.boxinbound.mapper"})
 public class TaskServiceApplication {
 
     public static void main(String[] args) {

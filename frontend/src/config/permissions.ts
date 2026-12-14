@@ -78,6 +78,8 @@ export const SUB_DOMAINS: SubDomainMeta[] = [
   { key: 'task:wms-picking',      domain: 'task', subPath: 'wms-picking',      label: 'WMS叫料',      icon: 'Van' },
   { key: 'task:wms-pick-task',    domain: 'task', subPath: 'wms-pick-task',    label: '定时领料任务', icon: 'Timer' },
   { key: 'task:wms-one-click-pick', domain: 'task', subPath: 'wms-one-click-pick', label: '一键领料',  icon: 'Lightning' },
+  { key: 'task:box-inbound-create', domain: 'task', subPath: 'box-inbound-create', label: '按箱入库',  icon: 'Box' },
+  { key: 'task:box-inbound-bind',   domain: 'task', subPath: 'box-inbound-bind',   label: '绑箱推送',  icon: 'Connection' },
 
   // qms —— 质量管理
   { key: 'qms:iqc',          domain: 'qms', subPath: 'iqc',          label: '来料检验',     icon: 'Box' },
@@ -143,8 +145,9 @@ function buildDefaultMatrix(): PermissionMatrix {
     ],
     operator: [
       'dashboard:index',
-      // 任务中心（不含 WMS 高级功能）
+      // 任务中心
       'task:pending', 'task:done', 'task:statistics',
+      'task:box-inbound-create', 'task:box-inbound-bind',
       // 质量管理
       ...getSubDomainKeys('qms'),
       // 工资核算 —— 操作员可做日常工资操作
@@ -166,51 +169,64 @@ export const DEFAULT_PERMISSIONS: PermissionMatrix = buildDefaultMatrix()
 
 /** localStorage 存储键 */
 export const PERMISSION_STORAGE_KEY = 'permission_matrix'
+/** 权限矩阵版本号 —— SUB_DOMAINS 变更时递增，触发前端自动重置 */
+const PERMISSION_VERSION_KEY = 'permission_matrix_version'
+const CURRENT_PERMISSION_VERSION = 2
 
 /** 从 localStorage 加载权限矩阵，不存在则写入默认值并返回
  *
  * 兼容旧版数据：如果 matrix 里存的是旧版大目录 key（如 "wage"、"task"），
  * 自动展开为新版子目录 key（如 "wage:report"、"task:pending"）。
  * 这样整个应用里任何地方读 localStorage 都能拿到正确格式。
+ *
+ * 版本机制：CURRENT_PERMISSION_VERSION 变更时强制重置为 DEFAULT_PERMISSIONS，
+ * 确保新增大目录/子目录后所有角色自动拿到最新权限，避免手动清缓存。
  */
 export function loadPermissionMatrix(): PermissionMatrix {
   try {
     const raw = localStorage.getItem(PERMISSION_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as Record<string, string[]>
-      if (parsed && parsed.admin) {
-        // 遍历所有角色的权限项，将旧版大目录 key（不含":"的）展开为子目录 key
-        const expanded: PermissionMatrix = {}
-        for (const [role, keys] of Object.entries(parsed)) {
-          const set = new Set<SubDomainKey>()
-          for (const k of keys) {
-            if (k.includes(':')) {
-              // 已经是新版子目录格式
-              set.add(k)
-            } else {
-              // 旧版大目录格式 → 展开为该目录下所有子目录
-              for (const s of SUB_DOMAINS) {
-                if (s.domain === k) set.add(s.key)
-              }
+    const savedVersion = parseInt(localStorage.getItem(PERMISSION_VERSION_KEY) || '0', 10)
+
+    // 版本不一致 → 强制重置为当前默认矩阵
+    if (savedVersion !== CURRENT_PERMISSION_VERSION || !raw) {
+      const fresh = JSON.parse(JSON.stringify(DEFAULT_PERMISSIONS))
+      localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(fresh))
+      localStorage.setItem(PERMISSION_VERSION_KEY, String(CURRENT_PERMISSION_VERSION))
+      return fresh
+    }
+
+    const parsed = JSON.parse(raw) as Record<string, string[]>
+    if (parsed && parsed.admin) {
+      // 遍历所有角色的权限项，将旧版大目录 key（不含":"的）展开为子目录 key
+      const expanded: PermissionMatrix = {}
+      for (const [role, keys] of Object.entries(parsed)) {
+        const set = new Set<SubDomainKey>()
+        for (const k of keys) {
+          if (k.includes(':')) {
+            set.add(k)
+          } else {
+            for (const s of SUB_DOMAINS) {
+              if (s.domain === k) set.add(s.key)
             }
           }
-          expanded[role as RoleKey] = Array.from(set)
         }
-        // 兼容升级后写回 localStorage，下次就不用再展开了
-        localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(expanded))
-        return expanded
+        expanded[role as RoleKey] = Array.from(set)
       }
+      localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(expanded))
+      return expanded
     }
   } catch {
     // ignore
   }
   localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(DEFAULT_PERMISSIONS))
+  localStorage.setItem(PERMISSION_VERSION_KEY, String(CURRENT_PERMISSION_VERSION))
   return JSON.parse(JSON.stringify(DEFAULT_PERMISSIONS))
 }
 
 /** 保存权限矩阵到 localStorage */
 export function savePermissionMatrix(matrix: PermissionMatrix) {
   localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(matrix))
+  localStorage.setItem(PERMISSION_VERSION_KEY, String(CURRENT_PERMISSION_VERSION))
 }
 
 /** 根据路由 path 解析其所属的大目录 key */

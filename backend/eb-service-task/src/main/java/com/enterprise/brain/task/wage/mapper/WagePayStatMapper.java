@@ -78,7 +78,7 @@ public interface WagePayStatMapper extends BaseMapper<WagePayStat> {
             "</if>" +
             "<if test='reviewStatus != null and reviewStatus == \"reviewed\"'> AND reviewer IS NOT NULL </if>" +
             "<if test='reviewStatus != null and reviewStatus == \"unreviewed\"'> AND reviewer IS NULL </if>" +
-            "ORDER BY wage_month DESC, group_name, staff_name" +
+            "ORDER BY create_time DESC, wage_month DESC, group_name" +
             "</script>")
     List<WagePayStat> selectStatList(@Param("month") String month,
                                      @Param("groupId") Long groupId,

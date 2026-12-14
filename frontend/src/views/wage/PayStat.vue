@@ -26,7 +26,7 @@
         </el-select>
         <el-input v-model="query.keyword" placeholder="姓名/工号/单号/工种/物料" clearable class="ipt kw" @keyup.enter="load" />
         <el-button class="btn-primary" @click="load">查询</el-button>
-        <el-tooltip content="从金蝶生产汇报单（PRD_MORPT）重新生成计件明细，弹窗中可勾选是否清除已复核/已审核的旧明细" placement="bottom">
+        <el-tooltip v-if="false" content="从金蝶生产汇报单（PRD_MORPT）重新生成计件明细，弹窗中可勾选是否清除已复核/已审核的旧明细" placement="bottom">
           <el-button class="btn-primary" :loading="recalcing" @click="onRecalc">重新计算</el-button>
         </el-tooltip>
         <!-- 批量录入月份按钮暂时隐藏
@@ -123,6 +123,12 @@
         </el-table-column>
         <el-table-column label="工资月份" prop="wageMonth" width="90" />
         <el-table-column label="生产任务单号" prop="taskNo" width="150" />
+        <el-table-column label="系数" prop="coef" width="70" align="right">
+          <template #default="{ row }">{{ fmt(row.coef, 2) }}</template>
+        </el-table-column>
+        <el-table-column label="分摊比例" prop="shareRatio" width="80" align="right">
+          <template #default="{ row }">{{ row.shareRatio == null ? '—' : (Number(row.shareRatio) * 100).toFixed(2) + '%' }}</template>
+        </el-table-column>
         <el-table-column label="小组" prop="groupName" width="110">
           <template #default="{ row }">{{ row.groupName || '—' }}</template>
         </el-table-column>
@@ -152,12 +158,6 @@
             <span v-else-if="calcRowDetail(row) != null" class="auto-calc">{{ fmt(calcRowDetail(row), 2) }}</span>
             <span v-else class="muted">—</span>
           </template>
-        </el-table-column>
-        <el-table-column label="系数" prop="coef" width="70" align="right">
-          <template #default="{ row }">{{ fmt(row.coef, 2) }}</template>
-        </el-table-column>
-        <el-table-column label="分摊比例" prop="shareRatio" width="80" align="right">
-          <template #default="{ row }">{{ row.shareRatio == null ? '—' : (Number(row.shareRatio) * 100).toFixed(2) + '%' }}</template>
         </el-table-column>
         <el-table-column label="录入日期" width="100">
           <template #default="{ row }">{{ row.createTime ? row.createTime.slice(0, 10) : '—' }}</template>
@@ -485,7 +485,8 @@ function onSelectionChange(sel: WagePayStat[]) {
 
 function onRecalc() {
   // 每次打开弹窗时重置复选框（默认不勾选，保守策略）
-  recalcDialog.month = query.month || ''
+  // 月份默认空，避免误用页面筛选月份导致 wage_material 按 start_time 过滤后查不到数据
+  recalcDialog.month = ''
   recalcDialog.clearReviewed = false
   recalcDialog.clearAudited = false
   recalcDialog.visible = true

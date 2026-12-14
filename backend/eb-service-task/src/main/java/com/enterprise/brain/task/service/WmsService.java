@@ -33,6 +33,95 @@ public class WmsService {
 
     private volatile RestTemplate wmsRestTemplate;
 
+    // ==================== ProductionOrderIn 绑箱入库 ====================
+
+    /**
+     * 发送生产订单逐箱绑箱入库到 WMS
+     * 接口: POST {baseUrl}/prod-api/api/upperSystem/productionOrderIn/bindBox
+     *
+     * @param bodyData 业务层已组装好的 Data 对象
+     * @return WMS 响应；按 Success / Code 判断成功
+     */
+    public WmsPickingSendResponse sendBindBox(Map<String, Object> bodyData) {
+        MaterialProperties.Wms wms = materialProperties.getWms();
+        String url = wms.getBaseUrl() + wms.getBindBoxPath();
+
+        Map<String, Object> envelope = new LinkedHashMap<>();
+        envelope.put("RequestId", UUID.randomUUID().toString());
+        envelope.put("RequestTime", OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME));
+        envelope.put("SourceSystem", "MES");
+        envelope.put("TargetSystem", "WMS");
+        envelope.put("Data", bodyData);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<Map<String, Object>> entity = new HttpEntity<>(envelope, headers);
+
+        log.info("[WMS] ProductionOrderIn bindBox 请求 url={} body={}", url, envelope);
+
+        try {
+            ResponseEntity<String> response = getRestTemplate().exchange(url, HttpMethod.POST, entity, String.class);
+            String responseBody = response.getBody();
+            String pretty;
+            try {
+                JsonNode node = objectMapper.readTree(responseBody);
+                pretty = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(node);
+            } catch (Exception ignore) {
+                pretty = responseBody;
+            }
+            log.info("[WMS] ProductionOrderIn bindBox 响应:\n{}", pretty);
+
+            return parseWmsResponse(responseBody, "WMS 绑箱入库失败");
+        } catch (HttpClientErrorException e) {
+            String wmsDetail = extractWmsMessage(e.getResponseBodyAsString());
+            String msg = wmsDetail != null ? wmsDetail :
+                    String.format("HTTP %d %s", e.getStatusCode().value(), e.getStatusText());
+            log.error("[WMS] ProductionOrderIn bindBox HTTP 错误: {}", msg);
+            throw new RuntimeException("WMS 绑箱入库失败: " + msg);
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("WMS ProductionOrderIn bindBox 调用异常: " + e.getMessage(), e);
+        }
+    }
+
+    /** 通用 WMS 响应解析 —— 兼容 Success 和 code 两种格式 */
+    private WmsPickingSendResponse parseWmsResponse(String responseBody, String errorPrefix) {
+        try {
+            JsonNode root = objectMapper.readTree(responseBody);
+            // 格式 A: {"Success": true/false, "Message": "...", "Data": {...}}
+            if (root.has("Success")) {
+                WmsPickingSendResponse resp = objectMapper.readValue(responseBody, WmsPickingSendResponse.class);
+                if (resp.getSuccess() == null || !resp.getSuccess()) {
+                    throw new RuntimeException(errorPrefix + ": " + resp.getMessage());
+                }
+                return resp;
+            }
+            // 格式 B: {"code": 0, "msg": "...", "data": {...}}
+            JsonNode codeNode = root.path("code");
+            if (!codeNode.isMissingNode()) {
+                int code = codeNode.asInt(-1);
+                if (code != 0) {
+                    String msg = root.path("msg").asText(root.path("message").asText("未知错误"));
+                    throw new RuntimeException(errorPrefix + ": " + msg);
+                }
+                WmsPickingSendResponse resp = new WmsPickingSendResponse();
+                resp.setSuccess(true);
+                resp.setMessage(root.path("msg").asText(""));
+                return resp;
+            }
+            // 兜底：解析不了结构，就按成功处理（让调用方自己决定）
+            WmsPickingSendResponse resp = new WmsPickingSendResponse();
+            resp.setSuccess(true);
+            resp.setMessage(responseBody);
+            return resp;
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException(errorPrefix + ": 响应解析失败 - " + e.getMessage(), e);
+        }
+    }
+
     // ==================== ProductionPicking 生产领料申请 ====================
 
     /**
@@ -63,7 +152,14 @@ public class WmsService {
         try {
             ResponseEntity<String> response = getRestTemplate().exchange(url, HttpMethod.POST, entity, String.class);
             String responseBody = response.getBody();
-            log.info("[WMS] ProductionPicking 响应: {}", responseBody);
+            String pretty;
+            try {
+                JsonNode node = objectMapper.readTree(responseBody);
+                pretty = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(node);
+            } catch (Exception ignore) {
+                pretty = responseBody;
+            }
+            log.info("[WMS] ProductionPicking 响应:\n{}", pretty);
 
             WmsPickingSendResponse resp = objectMapper.readValue(responseBody, WmsPickingSendResponse.class);
 
@@ -227,7 +323,7 @@ public class WmsService {
         for (KingdeeService.FeedOrderEntry e : feedEntries) {
             if (e.getLineCode() != null && !e.getLineCode().isEmpty()) { firstLineCode = e.getLineCode(); break; }
         }
-        model.put("lineCode", Map.of("FNumber", firstLineCode));
+        model.put("lineCode", firstLineCode);
 
         // ===== 分录 =====
         List<Map<String, Object>> entities = new ArrayList<>();
@@ -332,7 +428,6 @@ public class WmsService {
 
         Map<String, Object> envelope = new LinkedHashMap<>();
         envelope.put("formid", "PRD_FeedMtrl");
-        System.out.println(data.toString());
         envelope.put("data", data);
 
         HttpHeaders headers = new HttpHeaders();
@@ -344,7 +439,15 @@ public class WmsService {
 
         try {
             ResponseEntity<String> response = getRestTemplate().exchange(url, HttpMethod.POST, entity, String.class);
-            log.info("[WMS] PRD_FeedMtrl 响应: {}", response.getBody());
+            String rawBody = response.getBody();
+            String pretty;
+            try {
+                JsonNode node = objectMapper.readTree(rawBody);
+                pretty = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(node);
+            } catch (Exception ignore) {
+                pretty = rawBody;
+            }
+            log.info("[WMS] PRD_FeedMtrl 响应:\n{}", pretty);
         } catch (RuntimeException e) {
             log.error("[WMS] PRD_FeedMtrl 推送异常（忽略，不影响主流程）: {}", e.getMessage(), e);
             throw e;

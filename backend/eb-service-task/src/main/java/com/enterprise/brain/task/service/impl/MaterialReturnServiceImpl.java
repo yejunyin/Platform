@@ -1680,9 +1680,9 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
         for (KingdeeService.PpbomRow row : ppbomMap.values()) {
             if (row.getPpbomBillNo() == null || !viewedBillNos.add(row.getPpbomBillNo())) continue;
             for (KingdeeService.PpbomEntryDetail d : kingdeeService.viewPpbom(row.getPpbomBillNo())) {
-                log.info("[补退料] viewPpbom({}) 分录: moBillNo={}, material={}, entryId={}, seq={}",
-                        row.getPpbomBillNo(), d.getMoBillNo(), d.getMaterialNumber(),
-                        d.getEntryId(), d.getEntrySeq());
+                //log.info("[补退料] viewPpbom({}) 分录: moBillNo={}, material={}, entryId={}, seq={}",
+                        //row.getPpbomBillNo(), d.getMoBillNo(), d.getMaterialNumber(),
+                        //d.getEntryId(), d.getEntrySeq());
                 if (d.getMoBillNo() != null && d.getMaterialNumber() != null) {
                     result.put(ppbomKey(d.getMoBillNo(), d.getMaterialNumber()), d);
                 }
