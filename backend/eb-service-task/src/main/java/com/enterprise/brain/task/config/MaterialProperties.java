@@ -12,6 +12,11 @@ import java.util.stream.Collectors;
 
 /**
  * 补退料（生产补料/生产退料）配置
+ *
+ * 所有配置项都从 application.yml 读取：
+ *   material.wms.*   → Wms
+ *   material.dingtalk.* → DingTalk
+ *   material.print.*  → Print（退料单 + 按箱入库 汇总/明细 标签打印共用）
  */
 @Data
 @Component
@@ -73,23 +78,55 @@ public class MaterialProperties {
     }
 
     /**
-     * 退料单标签打印机配置（BarTender Integration API）
+     * BarTender 打印配置（退料单 + 按箱入库 汇总/明细 标签打印共用）
+     *
+     * 从 application.yml 的 material.print.* 段读取。
+     * 各业务可通过 boxInboundSummary / boxInboundDetail 独立覆盖 printer / format / copies / jobName。
      */
     @Data
     public static class Print {
-        /** 是否启用自动打印（质检审核通过后触发） */
+        /** 是否启用打印；false 时所有打印接口直接跳过 */
         private boolean enabled = true;
         /** BarTender Integration 接口 URL */
         private String url = "http://192.168.1.236/Integration/数据库/Execute";
         /** 打印机名称（BarTender 内配置的打印机名） */
         private String printer = "TSC TTP-244 Pro金工";
         /** BarTender 标签模板 .btw 文件完整路径 */
-        private String format = "C:\\Users\\Administrator\\Documents\\BarTender\\BarTender Documents\\材料库标签.btw";
+        private String format = "C:\\Users\\Administrator\\Desktop\\装配退料\\装配退料模板.btw";
         /** 每次打印份数 */
         private int copies = 1;
         private int connectTimeoutMs = 5000;
         private int readTimeoutMs = 15000;
-        /** JobName 前缀（BarTender 任务名） */
-        private String jobNamePrefix = "ReturnLabel_";
+        /** BarTender JobName（直接传给 XML Print@JobName） */
+        private String jobName = "EmployeeList";
+
+        /** 按箱入库「汇总标签」打印机配置（默认复用主配置，可独立覆盖） */
+        private Label boxInboundSummary = new Label();
+        /** 按箱入库「明细标签」打印机配置（默认复用主配置，可独立覆盖） */
+        private Label boxInboundDetail = new Label();
+
+        /** 单项标签打印覆盖配置（复用 Bartender URL，只覆盖打印机/模板/份数/JobName） */
+        @Data
+        public static class Label {
+            /** 是否启用；false 时走主配置 enabled */
+            private boolean enabled = true;
+            /** 打印机名称；空则复用主 printer */
+            private String printer = "";
+            /** 模板 .btw 完整路径；空则复用主 format */
+            private String format = "";
+            /** 份数；0 则复用主 copies */
+            private int copies = 0;
+            /** BarTender JobName；空则复用主 jobName */
+            private String jobName = "EmployeeList";
+        }
+
+        /** 取汇总标签生效配置 */
+        public Label effectiveBoxInboundSummary() {
+            return boxInboundSummary != null ? boxInboundSummary : new Label();
+        }
+        /** 取明细标签生效配置 */
+        public Label effectiveBoxInboundDetail() {
+            return boxInboundDetail != null ? boxInboundDetail : new Label();
+        }
     }
 }

@@ -4,13 +4,16 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.enterprise.brain.common.result.Result;
 import com.enterprise.brain.task.boxinbound.entity.MesBoxInbound;
 import com.enterprise.brain.task.boxinbound.entity.MesBoxInboundDetail;
+import com.enterprise.brain.task.boxinbound.service.BoxInboundPrintService;
 import com.enterprise.brain.task.boxinbound.service.MesBoxInboundService;
+import com.enterprise.brain.task.service.BartenderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -24,6 +27,9 @@ public class MesBoxInboundController {
 
     @Resource
     private MesBoxInboundService boxInboundService;
+
+    @Resource
+    private BoxInboundPrintService boxInboundPrintService;
 
     // ==================== 1. 查询生产订单 ====================
 
@@ -121,5 +127,36 @@ public class MesBoxInboundController {
     @Operation(summary = "查入库单的装箱明细列表")
     public Result<List<MesBoxInboundDetail>> listDetails(@PathVariable Long inboundId) {
         return Result.success(boxInboundService.listDetails(inboundId));
+    }
+
+    // ==================== 6. BarTender 打印 ====================
+
+    @PostMapping("/{id}/print-summary")
+    @Operation(summary = "打印汇总标签（入库单头信息，一行一张）")
+    public Result<BartenderService.PrintResult> printSummary(@PathVariable Long id) {
+        return Result.success(boxInboundPrintService.printSummary(id));
+    }
+
+    /**
+     * 打印明细标签（每行一个箱一张标签）
+     * 可选 body: { "boxNos": [1, 3, 5] } —— 指定箱序号；不传则打印全部
+     */
+    @PostMapping("/{id}/print-detail")
+    @Operation(summary = "打印明细标签（每行一个箱，可指定 boxNos 或打印全部）")
+    public Result<BartenderService.PrintResult> printDetail(
+            @PathVariable Long id,
+            @RequestBody(required = false) java.util.Map<String, Object> body) {
+        @SuppressWarnings("unchecked")
+        List<Integer> boxNos = null;
+        if (body != null && body.get("boxNos") != null) {
+            Object raw = body.get("boxNos");
+            if (raw instanceof List) {
+                boxNos = new ArrayList<>();
+                for (Object o : (List<?>) raw) {
+                    if (o instanceof Number) boxNos.add(((Number) o).intValue());
+                }
+            }
+        }
+        return Result.success(boxInboundPrintService.printDetail(id, boxNos));
     }
 }

@@ -75,6 +75,13 @@ export interface PushBoxResult {
   message?: string
 }
 
+/** BarTender 打印结果 */
+export interface PrintResult {
+  success: boolean
+  message: string
+  rawResponse?: string
+}
+
 export const boxInboundApi = {
   /** 按生产订单号查询金蝶 PRD_MO */
   queryProductionOrder(productionNo: string): AxiosPromise<ProductionOrder> {
@@ -134,5 +141,15 @@ export const boxInboundApi = {
   /** 查入库单的装箱明细 */
   listDetails(inboundId: string): AxiosPromise<BoxInboundDetail[]> {
     return request.get('/box-inbound/' + inboundId + '/details')
+  },
+
+  /** 打印汇总标签（一整条入库单头信息） */
+  printSummary(inboundId: string): AxiosPromise<PrintResult> {
+    return request.post('/box-inbound/' + inboundId + '/print-summary')
+  },
+
+  /** 打印明细标签（每行一个箱；boxNos 可选，不传则打印全部） */
+  printDetail(inboundId: string, boxNos?: number[]): AxiosPromise<PrintResult> {
+    return request.post('/box-inbound/' + inboundId + '/print-detail', { boxNos: boxNos || [] })
   },
 }

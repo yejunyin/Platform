@@ -41,6 +41,19 @@
 
     <!-- ===== 入库单基本信息 ===== -->
     <el-card v-if="currentInbound" class="panel info-panel" shadow="never">
+      <template #header>
+        <div class="panel-header">
+          <span class="panel-title">入库单基本信息</span>
+          <div class="panel-header-right">
+            <el-button :loading="printingSummary" @click="handlePrintSummary">
+              <el-icon><Printer /></el-icon>打印汇总标签
+            </el-button>
+            <el-button :loading="printingAllDetail" type="primary" @click="handlePrintDetailAll">
+              <el-icon><Printer /></el-icon>打印全部明细标签
+            </el-button>
+          </div>
+        </div>
+      </template>
       <el-descriptions :column="6" border size="small">
         <el-descriptions-item label="入库单号">
           <b>{{ currentInbound.billNo }}</b>
@@ -210,6 +223,19 @@
             </div>
           </template>
         </el-table-column>
+        <el-table-column label="操作" width="120" align="center" fixed="right">
+          <template #default="{ row }">
+            <el-button
+              link
+              type="primary"
+              size="small"
+              :loading="printingBox === (row as BoxInboundDetail).boxNo"
+              @click="handlePrintDetail(row as BoxInboundDetail)"
+            >
+              <el-icon><Printer /></el-icon>打印标签
+            </el-button>
+          </template>
+        </el-table-column>
       </el-table>
     </el-card>
 
@@ -229,7 +255,7 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Tickets, Plus, Refresh, Connection, ArrowLeft } from '@element-plus/icons-vue'
+import { Search, Tickets, Plus, Refresh, Connection, ArrowLeft, Printer } from '@element-plus/icons-vue'
 import { boxInboundApi, type BoxInboundHead, type BoxInboundDetail } from '@/api/boxInbound'
 
 const router = useRouter()
@@ -241,6 +267,9 @@ const inboundList = ref<BoxInboundHead[]>([])
 const loadingList = ref(false)
 const currentInbound = ref<BoxInboundHead | null>(null)
 const pushingBox = ref<number | null>(null)
+const printingSummary = ref(false)
+const printingAllDetail = ref(false)
+const printingBox = ref<number | null>(null)
 
 // 扫描
 const scanBoxCode = ref('')
@@ -489,6 +518,81 @@ function statusTagType(status?: string) {
     failed: 'danger'
   }
   return map[status || ''] || 'info'
+}
+
+// ============ BarTender 打印 ============
+async function handlePrintSummary() {
+  if (!currentInbound.value) return
+  try {
+    await ElMessageBox.confirm(
+      `确认打印入库单 <b>${currentInbound.value.billNo}</b> 的汇总标签？`,
+      '打印汇总标签',
+      { type: 'info', confirmButtonText: '确认打印', cancelButtonText: '取消', dangerouslyUseHTMLString: true }
+    )
+  } catch {
+    return
+  }
+  printingSummary.value = true
+  try {
+    const res = await boxInboundApi.printSummary(currentInbound.value.id)
+    const r = res.data
+    if (r?.success) {
+      ElMessage.success(`打印任务已发送`)
+    } else {
+      ElMessage.error(r?.message || '打印失败')
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '打印接口异常')
+  } finally {
+    printingSummary.value = false
+  }
+}
+
+async function handlePrintDetailAll() {
+  if (!currentInbound.value) return
+  const total = currentInbound.value.boxCount || 0
+  try {
+    await ElMessageBox.confirm(
+      `确认一次性打印全部 <b>${total}</b> 箱的明细标签？（每箱一张）`,
+      '打印全部明细标签',
+      { type: 'warning', confirmButtonText: '确认打印', cancelButtonText: '取消', dangerouslyUseHTMLString: true }
+    )
+  } catch {
+    return
+  }
+  printingAllDetail.value = true
+  try {
+    // 传空数组，后端识别为打印全部
+    const res = await boxInboundApi.printDetail(currentInbound.value.id, [])
+    const r = res.data
+    if (r?.success) {
+      ElMessage.success(`已发送 ${total} 箱明细标签到打印机`)
+    } else {
+      ElMessage.error(r?.message || '打印失败')
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '打印接口异常')
+  } finally {
+    printingAllDetail.value = false
+  }
+}
+
+async function handlePrintDetail(row: BoxInboundDetail) {
+  if (!currentInbound.value || row.boxNo == null) return
+  printingBox.value = row.boxNo
+  try {
+    const res = await boxInboundApi.printDetail(currentInbound.value.id, [row.boxNo])
+    const r = res.data
+    if (r?.success) {
+      ElMessage.success(`第 ${row.boxNo} 箱标签已发送`)
+    } else {
+      ElMessage.error(r?.message || '打印失败')
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '打印接口异常')
+  } finally {
+    printingBox.value = null
+  }
 }
 </script>
 

@@ -237,8 +237,16 @@
                 </template>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="120" align="center" fixed="right">
+            <el-table-column label="操作" width="200" align="center" fixed="right">
               <template #default="{ row }">
+                <el-button
+                  link
+                  type="primary"
+                  :loading="printingId === row.id"
+                  @click="handlePrintSummary(row as BoxInboundHead)"
+                >
+                  打印汇总
+                </el-button>
                 <el-button type="primary" link @click="goToBind(row.id)">
                   继续操作
                 </el-button>
@@ -268,7 +276,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Tickets, Plus, Refresh, Connection } from '@element-plus/icons-vue'
+import { Search, Tickets, Plus, Refresh, Connection, Printer } from '@element-plus/icons-vue'
 import { boxInboundApi, type ProductionOrder, type BoxInboundHead } from '@/api/boxInbound'
 
 const router = useRouter()
@@ -379,6 +387,7 @@ const historyPageSize = ref(20)
 const historyLoading = ref(false)
 const historyKeyword = ref('')
 const historyStatus = ref('')
+const printingId = ref<string | null>(null)
 
 watch(activeTab, (v) => {
   if (v === 'history') loadHistory()
@@ -470,6 +479,33 @@ function statusTagType(status?: string) {
 function formatDate(d?: string) {
   if (!d) return '—'
   return d.slice(0, 10)
+}
+
+// ============ BarTender 打印 ============
+async function handlePrintSummary(row: BoxInboundHead) {
+  try {
+    await ElMessageBox.confirm(
+      `确认打印入库单 <b>${row.billNo}</b> 的汇总标签？`,
+      '打印汇总标签',
+      { type: 'info', confirmButtonText: '确认打印', cancelButtonText: '取消', dangerouslyUseHTMLString: true }
+    )
+  } catch {
+    return
+  }
+  printingId.value = row.id
+  try {
+    const res = await boxInboundApi.printSummary(row.id)
+    const r = res.data
+    if (r?.success) {
+      ElMessage.success(`打印任务已发送到打印机`)
+    } else {
+      ElMessage.error(r?.message || '打印失败')
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '打印接口异常')
+  } finally {
+    printingId.value = null
+  }
 }
 </script>
 
