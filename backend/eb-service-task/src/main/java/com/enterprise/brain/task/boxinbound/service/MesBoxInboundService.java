@@ -226,10 +226,10 @@ public class MesBoxInboundService {
             detail.setInboundId(inbound.getId());
             detail.setBoxNo(i);
 
-            // 条码格式参考图片: LM + 日期 + 序号 + 产品代码后缀
-            // 示例: LM20261111001, LM20261111002 ...
+            // 条码格式参考图片: XM + 日期 + 序号 + 产品代码后缀
+            // 示例: XM20261111001, XM20261111002 ...
             // 序号按当前入库单的箱序号生成
-            detail.setBarcode("LM" + dateStr + String.format("%03d", i));
+            detail.setBarcode("XM" + dateStr + String.format("%03d", i));
 
             // 物料信息从生产订单取
             detail.setMaterialCode(productCode);

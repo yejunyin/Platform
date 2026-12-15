@@ -90,8 +90,9 @@ export const SUB_DOMAINS: SubDomainMeta[] = [
   { key: 'qms:staff',        domain: 'qms', subPath: 'staff',        label: '质检人员维护', icon: 'User' },
 
   // wage —— 工资核算 ★ 需要拆分子目录
-  { key: 'wage:report',      domain: 'wage', subPath: 'report',      label: '生产汇报单查询', icon: 'Tickets' },
-  { key: 'wage:paystat',     domain: 'wage', subPath: 'paystat',     label: '计件复核',       icon: 'DocumentChecked' },
+  { key: 'wage:report',       domain: 'wage', subPath: 'report',       label: '生产汇报单查询', icon: 'Tickets' },
+  { key: 'wage:check-report', domain: 'wage', subPath: 'check-report', label: '检验报告',       icon: 'DocumentChecked' },
+  { key: 'wage:paystat',      domain: 'wage', subPath: 'paystat',      label: '计件复核',       icon: 'DocumentChecked' },
   { key: 'wage:wage-manage', domain: 'wage', subPath: 'wage-manage', label: '工资管理',       icon: 'Wallet' },
   { key: 'wage:staff',       domain: 'wage', subPath: 'staff',       label: '员工基础资料',   icon: 'User' },
   { key: 'wage:groups',      domain: 'wage', subPath: 'groups',      label: '人员小组',       icon: 'UserFilled' },
@@ -151,7 +152,7 @@ function buildDefaultMatrix(): PermissionMatrix {
       // 质量管理
       ...getSubDomainKeys('qms'),
       // 工资核算 —— 操作员可做日常工资操作
-      'wage:report', 'wage:paystat', 'wage:staff', 'wage:groups', 'wage:price', 'wage:process',
+      'wage:report', 'wage:check-report', 'wage:paystat', 'wage:staff', 'wage:groups', 'wage:price', 'wage:process',
       // 不含 wage:wage-manage
     ],
     viewer: [
@@ -171,7 +172,7 @@ export const DEFAULT_PERMISSIONS: PermissionMatrix = buildDefaultMatrix()
 export const PERMISSION_STORAGE_KEY = 'permission_matrix'
 /** 权限矩阵版本号 —— SUB_DOMAINS 变更时递增，触发前端自动重置 */
 const PERMISSION_VERSION_KEY = 'permission_matrix_version'
-const CURRENT_PERMISSION_VERSION = 2
+const CURRENT_PERMISSION_VERSION = 3
 
 /** 从 localStorage 加载权限矩阵，不存在则写入默认值并返回
  *

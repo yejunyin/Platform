@@ -136,4 +136,21 @@ public interface WagePayStatMapper extends BaseMapper<WagePayStat> {
             "WHERE deleted = 0 AND reviewer IS NULL " +
             "AND work_price > 0 AND instock_qty IS NOT NULL AND instock_qty = qty")
     int autoReview(@Param("reviewer") String reviewer);
+
+    /**
+     * 按 task_no + material_code 精确累加 defect_qty
+     */
+    @Update("UPDATE wage_pay_stat SET defect_qty = ISNULL(defect_qty, 0) + #{defectQty} " +
+            "WHERE task_no = #{taskNo} AND sub_material_code = #{materialCode} AND deleted = 0")
+    int accumulateDefectQty(@Param("taskNo") String taskNo,
+                            @Param("materialCode") String materialCode,
+                            @Param("defectQty") java.math.BigDecimal defectQty);
+
+    /**
+     * 仅按 task_no 累加 defect_qty（未指定 materialCode 时整单所有行都加）
+     */
+    @Update("UPDATE wage_pay_stat SET defect_qty = ISNULL(defect_qty, 0) + #{defectQty} " +
+            "WHERE task_no = #{taskNo} AND deleted = 0")
+    int accumulateDefectQtyByTaskNo(@Param("taskNo") String taskNo,
+                                    @Param("defectQty") java.math.BigDecimal defectQty);
 }

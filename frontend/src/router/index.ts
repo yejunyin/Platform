@@ -143,6 +143,12 @@ const routes: RouteRecordRaw[] = [
             meta: { title: '生产汇报单查询', icon: 'Tickets', domain: 'wage' },
           },
           {
+            path: 'check-report',
+            name: 'WageCheckReport',
+            component: () => import('@/views/wage/CheckReport.vue'),
+            meta: { title: '检验报告', icon: 'DocumentChecked', domain: 'wage' },
+          },
+          {
             path: 'paystat',
             name: 'WagePayStat',
             component: () => import('@/views/wage/PayStat.vue'),
