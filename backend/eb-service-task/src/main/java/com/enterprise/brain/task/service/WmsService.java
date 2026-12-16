@@ -11,6 +11,7 @@ import org.springframework.http.*;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
@@ -448,6 +449,14 @@ public class WmsService {
                 pretty = rawBody;
             }
             log.info("[WMS] PRD_FeedMtrl 响应:\n{}", pretty);
+        } catch (HttpStatusCodeException e) {
+            // HTTP 4xx/5xx 错误（如 409 Conflict），从 response body 提取并解码中文错误消息
+            String wmsDetail = extractWmsMessage(e.getResponseBodyAsString());
+            String msg = wmsDetail != null
+                    ? wmsDetail
+                    : String.format("HTTP %d %s", e.getStatusCode().value(), e.getStatusText());
+            log.error("[WMS] PRD_FeedMtrl 推送 HTTP 错误: {}", msg);
+            throw new RuntimeException("WMS PRD_FeedMtrl 推送失败: " + msg);
         } catch (RuntimeException e) {
             log.error("[WMS] PRD_FeedMtrl 推送异常（忽略，不影响主流程）: {}", e.getMessage(), e);
             throw e;

@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.HttpStatusCodeException;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -191,6 +192,10 @@ public class DBMaterialCallController {
         } catch (IllegalArgumentException e) {
             log.warn("[补退料] 业务校验失败: {}", e.getMessage());
             return MaterialResult.error(e.getMessage());
+        } catch (HttpStatusCodeException e) {
+            String decoded = decodeUnicode(e.getResponseBodyAsString());
+            log.error("[补退料] WMS/HTTP 错误 HTTP {}: {}", e.getStatusCode().value(), decoded);
+            return MaterialResult.error("WMS接口错误: " + extractMsg(decoded));
         } catch (Exception e) {
             log.error("[补退料] 接口处理异常", e);
             return MaterialResult.error("系统异常：" + e.getMessage());
@@ -204,10 +209,52 @@ public class DBMaterialCallController {
         } catch (IllegalArgumentException e) {
             log.warn("[补退料] 业务校验失败: {}", e.getMessage());
             return MaterialResult.error(e.getMessage());
+        } catch (HttpStatusCodeException e) {
+            String decoded = decodeUnicode(e.getResponseBodyAsString());
+            log.error("[补退料] WMS/HTTP 错误 HTTP {}: {}", e.getStatusCode().value(), decoded);
+            return MaterialResult.error("WMS接口错误: " + extractMsg(decoded));
         } catch (Exception e) {
             log.error("[补退料] 接口处理异常", e);
             return MaterialResult.error("系统异常：" + e.getMessage());
         }
+    }
+
+    /** 把 JSON body 里的反斜杠-u-XXXX 转义解码成中文，便于日志阅读 */
+    private static String decodeUnicode(String body) {
+        if (body == null) return "";
+        StringBuilder sb = new StringBuilder(body.length());
+        int i = 0;
+        while (i < body.length()) {
+            if (i + 5 < body.length()
+                    && body.charAt(i) == '\\' && body.charAt(i + 1) == 'u'
+                    && isHex(body.charAt(i + 2)) && isHex(body.charAt(i + 3))
+                    && isHex(body.charAt(i + 4)) && isHex(body.charAt(i + 5))) {
+                int cp = Integer.parseInt(body.substring(i + 2, i + 6), 16);
+                sb.append((char) cp);
+                i += 6;
+            } else {
+                sb.append(body.charAt(i));
+                i++;
+            }
+        }
+        return sb.toString();
+    }
+
+    private static boolean isHex(char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    }
+
+    /** 从 JSON 字符串里粗略提取 Message 字段（fallback，防止 WmsService 包的 RuntimeException message 丢失 body） */
+    private static String extractMsg(String decodedBody) {
+        if (decodedBody == null || decodedBody.isBlank()) return "";
+        int idx = decodedBody.indexOf("\"Message\"");
+        if (idx < 0) idx = decodedBody.indexOf("\"message\"");
+        if (idx < 0) return decodedBody.length() > 200 ? decodedBody.substring(0, 200) + "..." : decodedBody;
+        int colon = decodedBody.indexOf(':', idx);
+        int quote = decodedBody.indexOf('"', colon + 1);
+        int end = decodedBody.indexOf('"', quote + 1);
+        if (quote < 0 || end < 0) return decodedBody;
+        return decodedBody.substring(quote + 1, end);
     }
 
     private List<String> splitCodes(String orderCodes) {

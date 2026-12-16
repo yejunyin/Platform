@@ -121,6 +121,14 @@
         <el-table-column label="工序" prop="processName" width="90">
           <template #default="{ row }">{{ row.processName || '—' }}</template>
         </el-table-column>
+        <el-table-column label="不良数量" prop="defectQty" width="90" align="right">
+          <template #default="{ row }">
+            <span v-if="row.defectQty != null && Number(row.defectQty) > 0" style="color:#f56c6c; font-weight:600;">
+              {{ fmt(row.defectQty, 2) }}
+            </span>
+            <span v-else class="muted">0.00</span>
+          </template>
+        </el-table-column>
         <el-table-column label="工资月份" prop="wageMonth" width="90" />
         <el-table-column label="生产任务单号" prop="taskNo" width="150" />
         <el-table-column label="系数" prop="coef" width="70" align="right">
@@ -439,10 +447,19 @@ function fmt(v?: number | string | null, digits = 2) {
   return Number(v).toFixed(digits)
 }
 
-/** 前端实时计算明细金额兜底：autoPrice × subQty（或 qty） */
+/** 有效数量：未复核行 = qty - defectQty；已复核行 = qty（原始值不变） */
+function effectiveQty(row: WagePayStat): number | null {
+  const raw = row.subQty ?? row.qty
+  if (raw == null) return null
+  if (row.reviewer) return Number(raw)
+  const defect = row.defectQty != null ? Number(row.defectQty) : 0
+  return Math.max(0, Number(raw) - defect)
+}
+
+/** 前端实时计算明细金额兜底：autoPrice × 有效数量 */
 function calcRowDetail(row: WagePayStat): number | null {
   const price = row.autoPrice ?? row.workPrice ?? row.subPrice
-  const qty = row.subQty ?? row.qty
+  const qty = effectiveQty(row)
   if (price == null || qty == null) return null
   return Number((price * qty).toFixed(2))
 }
@@ -533,8 +550,8 @@ function openReview(row: WagePayStat) {
   reviewDialog.shareRatio = row.shareRatio ?? null
   reviewDialog.selectedProcess = row.processName || ''
   reviewDialog.candidates = []
-  // 默认个人金额 = 明细金额（自动计算值）
-  const defaultAmount = Number(((row.autoPrice ?? 0) * (row.subQty ?? row.qty ?? 0)).toFixed(2))
+  // 默认个人金额 = 明细金额（未复核行自动按 数量-不良数量 计算）
+  const defaultAmount = Number(((row.autoPrice ?? 0) * (effectiveQty(row) ?? 0)).toFixed(2))
   reviewDialog.amount = row.amount != null ? Number(row.amount) : defaultAmount
   reviewDialog.remark = row.remark || ''
   reviewDialog.visible = true

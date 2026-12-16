@@ -118,6 +118,10 @@ public class WagePayStat implements Serializable {
     @TableField("instock_qty")
     private BigDecimal instockQty;
 
+    @Schema(description = "不良数量累计（从检验报告累加）")
+    @TableField("defect_qty")
+    private BigDecimal defectQty;
+
     private Integer deleted;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

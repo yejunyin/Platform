@@ -1,5 +1,6 @@
 package com.enterprise.brain.task.wage.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -19,7 +20,8 @@ public class WageCheckReport implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @TableId
+    /** SQL Server IDENTITY 自增列，必须 AUTO 让 INSERT 不带 id */
+    @TableId(type = IdType.AUTO)
     private Long id;
 
     @Schema(description = "生产任务单号")

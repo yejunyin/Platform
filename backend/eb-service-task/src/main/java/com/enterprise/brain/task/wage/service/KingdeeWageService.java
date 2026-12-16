@@ -223,9 +223,9 @@ public class KingdeeWageService {
         // PRD_MORPT 字段
         // 0 FBillNo | 1 FDate | 2 FDocumentStatus | 3 FPrdOrgId.FName
         // 4 FMoBillNo | 5 FMaterialId.FNumber | 6 FMaterialName
-        // 7 FSpecification | 8 FUnitID.FName | 9 FFinishQty | 10 FWorkshipId.fname
+        // 7 FSpecification | 8 FUnitID.FName | 9 FFinishQty | 10 FQuaQty | 11 FWorkshipId.fname
         String fieldKeys = "FBillNo,FDate,FDocumentStatus,FPrdOrgId.FName,"
-                + "FMoBillNo,FMaterialId.FNumber,FMaterialName,FSpecification,FUnitID.FName,FFinishQty,FWorkshipId.fname";
+                + "FMoBillNo,FMaterialId.FNumber,FMaterialName,FSpecification,FUnitID.FName,FFinishQty,FQuaQty,FWorkshipId.fname";
 
         log.info("[工资核算-金蝶] queryReportByBillNo billNo={}", reportBillNo);
 
@@ -250,9 +250,12 @@ public class KingdeeWageService {
             vo.setMaterialName(kingdeeService.textOf(row.get(6)));
             vo.setModel(row.size() > 7 ? kingdeeService.textOf(row.get(7)) : null);
             vo.setUnitName(row.size() > 8 ? kingdeeService.textOf(row.get(8)) : null);
-            BigDecimal qty = row.size() > 9 ? kingdeeService.decimalOf(row.get(9)) : null;
+            // 优先取 ERP 合格数量 FGoodQty，兜底用 FFinishQty（汇报数量）
+            BigDecimal goodQty = row.size() > 10 ? kingdeeService.decimalOf(row.get(10)) : null;
+            BigDecimal finishQty = row.size() > 9 ? kingdeeService.decimalOf(row.get(9)) : null;
+            BigDecimal qty = goodQty != null && goodQty.signum() > 0 ? goodQty : finishQty;
             vo.setReportQty(qty != null ? qty : BigDecimal.ZERO);
-            vo.setWorkshop(row.size() > 10 ? kingdeeService.textOf(row.get(10)) : null);
+            vo.setWorkshop(row.size() > 11 ? kingdeeService.textOf(row.get(11)) : null);
             result.add(vo);
         }
         log.info("[工资核算-金蝶] PRD_MORPT.queryByBillNo billNo={} 返回 {} 条分录", reportBillNo, result.size());

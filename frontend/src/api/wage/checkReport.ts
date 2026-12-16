@@ -50,3 +50,16 @@ export function queryCheckReportPage(params: {
 }) {
   return request.get<unknown, R<PageVO<CheckReportItem>>>(`${BASE}/page`, { params })
 }
+
+/** 物料选项（按任务单号查询） */
+export interface MaterialOption {
+  materialCode: string
+  materialName?: string
+  unit?: string
+  processName?: string
+}
+
+/** 按任务单号查询物料列表（自动带出 / 下拉选择用） */
+export function queryMaterialsByTaskNo(taskNo: string) {
+  return request.get<unknown, R<MaterialOption[]>>(`${BASE}/materials`, { params: { taskNo } })
+}

@@ -66,7 +66,7 @@ public interface WagePayStatMapper extends BaseMapper<WagePayStat> {
             "       product_name, unit, work_price, qty, amount, start_time, process_name, " +
             "       sub_material_code AS material_code, sub_material_name, sub_qty, sub_price, " +
             "       detail_amount, group_amount, coef, share_ratio, reviewer, review_time, " +
-            "       entry_user, remark, wage_no, instock_qty, deleted, create_time, update_time " +
+            "       entry_user, remark, wage_no, instock_qty, defect_qty, deleted, create_time, update_time " +
             "FROM wage_pay_stat WHERE deleted = 0 " +
             "<if test='month != null and month != \"\"'> AND wage_month = #{month} </if>" +
             "<if test='groupId != null'> AND group_id = #{groupId} </if>" +

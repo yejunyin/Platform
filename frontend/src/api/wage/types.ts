@@ -132,6 +132,8 @@ export interface WagePayStat {
   wageNo?: string
   /** 入库数量（从金蝶 PRD_INSTOCK 同步，undefined 表示未同步） */
   instockQty?: number
+  /** 不良数量累计（从检验报告累加） */
+  defectQty?: number
   createTime?: string
   updateTime?: string
 }

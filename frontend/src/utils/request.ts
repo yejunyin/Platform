@@ -47,25 +47,12 @@ async function handleAuthExpired() {
     email: null, phone: null, deptId: null, role: 'guest',
   }
   userStore.accessibleSubDomains = []
-  // 3. 弹 MessageBox
-  ElMessageBox.confirm('登录状态已过期，正在跳转登录页...', '系统提示', {
-    showCancelButton: false,
-    confirmButtonText: '重新登录',
-    type: 'warning',
-    closeOnClickModal: false,
-    closeOnPressEscape: false,
+  // 3. 直接跳转登录页（不弹窗、不中断）
+  const { default: router } = await import('@/router')
+  router.replace({ path: '/login' }).catch(() => {
+    window.location.href = '/login'
   })
-    .catch(() => {})
-    .finally(async () => {
-      // 动态 import 打断循环依赖链：request → router → stores → api/auth → request
-      const { default: router } = await import('@/router')
-      router.replace({ path: '/login' }).catch(() => {
-        // 极端兜底：router 异常时才硬跳
-        window.location.href = '/login'
-      })
-      // 路由跳转完成后重置标志，方便后续登录成功后正常使用
-      setTimeout(() => { isRedirecting = false }, 5000)
-    })
+  setTimeout(() => { isRedirecting = false }, 5000)
 }
 
 const service: AxiosInstance = axios.create({
