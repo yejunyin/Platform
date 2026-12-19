@@ -49,4 +49,13 @@ public class WagePriceController {
         priceService.remove(id);
         return Result.success("删除成功", Boolean.TRUE);
     }
+
+    /**
+     * Excel 批量导入（前端已解析为 JSON 数组后提交）
+     * 按 material_code 唯一约束 upsert
+     */
+    @PostMapping("/import")
+    public Result<WagePriceService.ImportResult> importBatch(@RequestBody List<WagePrice> rows) {
+        return Result.success(priceService.importBatch(rows));
+    }
 }

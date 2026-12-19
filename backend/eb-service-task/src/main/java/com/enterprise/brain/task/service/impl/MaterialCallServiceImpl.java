@@ -53,8 +53,8 @@ public class MaterialCallServiceImpl implements MaterialCallService {
     private KingdeeService kingdeeService;
 
     @Override
-    public List<MaterialCallTaskDTO> listTasks() {
-        List<MesProductOrder> orders = mesProductOrderMapper.selectAllOrders();
+    public List<MaterialCallTaskDTO> listTasks(String keyword) {
+        List<MesProductOrder> orders = mesProductOrderMapper.selectAllOrders(keyword);
         if (orders == null || orders.isEmpty()) return Collections.emptyList();
         return orders.stream().map(this::toTaskDTO).collect(Collectors.toList());
     }

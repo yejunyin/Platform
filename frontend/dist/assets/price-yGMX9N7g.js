@@ -1,0 +1,1 @@
+import{s as r}from"./index-oT0OTrrC.js";const t="/wage/price";function n(e){return r.get(t,{params:e})}function s(e){return r.get(`${t}/candidates`,{params:{materialCode:e}})}function c(e){return e.id?r.put(`${t}/${e.id}`,e):r.post(t,e)}function o(e){return r.delete(`${t}/${e}`)}function u(e){return r.post(`${t}/import`,e)}export{n as a,o as d,u as i,s as l,c as s};

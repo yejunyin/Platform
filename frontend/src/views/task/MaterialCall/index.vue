@@ -159,7 +159,7 @@
         <div class="filter-bar">
           <el-form :inline="true" :model="filters">
             <el-form-item label="状态">
-              <el-select v-model="filters.status" style="width: 180px" @change="loadFilteredTasks">
+              <el-select v-model="filters.status" style="width: 180px" @change="applyLocalTaskFilters">
                 <el-option label="进行中（隐藏已备齐）" value="active" />
                 <el-option label="全部状态" value="all" />
                 <el-option label="待备料" value="pending" />
@@ -169,7 +169,7 @@
               </el-select>
             </el-form-item>
             <el-form-item label="车间">
-              <el-select v-model="filters.workshop" style="width: 140px" @change="loadFilteredTasks">
+              <el-select v-model="filters.workshop" style="width: 140px" @change="applyLocalTaskFilters">
                 <el-option label="全部车间" value="all" />
                 <el-option v-for="w in workshops" :key="w" :label="w" :value="w" />
               </el-select>
@@ -593,6 +593,7 @@ const {
   respondForm,
   refreshAll,
   loadFilteredTasks,
+  applyLocalTaskFilters,
   loadFilteredCalls,
   loadFilteredAlerts,
   resetTaskFilters,

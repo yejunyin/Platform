@@ -19,10 +19,16 @@
         <el-button class="btn-primary" @click="load">查询</el-button>
         <el-button class="btn-primary" @click="openAdd">新增单价</el-button>
         <el-button :loading="exporting" @click="onExport">导出</el-button>
+        <el-button :loading="importing" @click="triggerImport">导入</el-button>
+        <el-button @click="downloadTemplate">模板</el-button>
+        <input ref="fileInputRef" type="file" accept=".xlsx,.xls" style="display: none" @change="onFileChange" />
       </div>
 
       <el-table :data="pagedList" v-loading="loading" border stripe class="data-table" :height="tableHeight">
         <el-table-column label="物料编码" prop="materialCode" width="160" />
+        <el-table-column label="物料名称" prop="materialName" min-width="160">
+          <template #default="{ row }">{{ row.materialName || '—' }}</template>
+        </el-table-column>
         <el-table-column label="工序" prop="processName" width="120">
           <template #default="{ row }">{{ row.processName || '—' }}</template>
         </el-table-column>
@@ -64,6 +70,9 @@
           <el-form-item label="物料编码" required>
             <el-input v-model="form.materialCode" placeholder="必填，单价匹配键" class="full" />
           </el-form-item>
+          <el-form-item label="物料名称">
+            <el-input v-model="form.materialName" placeholder="可空" class="full" />
+          </el-form-item>
           <el-form-item label="工序">
             <el-select v-model="form.processName" placeholder="选择工序（可空）" filterable class="full" clearable>
               <el-option v-for="p in processList" :key="p.id" :label="p.processName" :value="p.processName" />
@@ -97,7 +106,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { listPrice, savePrice, deletePrice } from '@/api/wage/price'
+import { listPrice, savePrice, deletePrice, importPrices } from '@/api/wage/price'
 import { listProcess } from '@/api/wage/process'
 import type { WagePrice, WageProcess } from '@/api/wage/types'
 
@@ -109,6 +118,8 @@ onMounted(() => {
 const loading = ref(false)
 const saving = ref(false)
 const exporting = ref(false)
+const importing = ref(false)
+const fileInputRef = ref<HTMLInputElement | null>(null)
 const list = ref<WagePrice[]>([])
 const page = reactive({ current: 1, size: 20 })
 const tableHeight = ref(window.innerHeight * 0.8)
@@ -125,6 +136,7 @@ const query = reactive({ processName: '', status: '', keyword: '' })
 const dialog = reactive({ visible: false, isEdit: false, id: '' as string })
 const form = reactive({
   materialCode: '',
+  materialName: '',
   processName: '',
   unitPrice: 0,
   effectiveDate: '' as string | undefined,
@@ -159,6 +171,7 @@ async function load() {
 function openAdd() {
   Object.assign(form, {
     materialCode: '',
+    materialName: '',
     processName: '',
     unitPrice: 0,
     effectiveDate: undefined,
@@ -173,6 +186,7 @@ function openAdd() {
 function openEdit(row: WagePrice) {
   Object.assign(form, {
     materialCode: row.materialCode,
+    materialName: row.materialName || '',
     processName: row.processName || '',
     unitPrice: Number(row.unitPrice),
     effectiveDate: row.effectiveDate || undefined,
@@ -194,6 +208,7 @@ async function onSave() {
     await savePrice({
       id: dialog.isEdit ? dialog.id : undefined,
       materialCode: form.materialCode,
+      materialName: form.materialName || undefined,
       processName: form.processName || undefined,
       unitPrice: form.unitPrice,
       effectiveDate: form.effectiveDate || undefined,
@@ -253,6 +268,129 @@ async function onExport() {
     ElMessage.error('导出失败：' + msg)
   } finally {
     exporting.value = false
+  }
+}
+
+/** 下载 Excel 导入模板 */
+async function downloadTemplate() {
+  try {
+    const mod = await import('xlsx')
+    const XLSX = (mod.default ?? mod) as typeof import('xlsx')
+    if (!XLSX || !XLSX.writeFile) throw new Error('xlsx 模块加载异常')
+    // 模板表头 + 1 行示例数据
+    const HEADERS = ['物料编码', '物料名称', 'process_name', '单价']
+    const SAMPLE = ['WL001', '示例物料', '丝印', '0.00']
+    const ws = XLSX.utils.aoa_to_sheet([HEADERS, SAMPLE])
+    ws['!cols'] = [{ wch: 20 }, { wch: 20 }, { wch: 14 }, { wch: 12 }]
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, '导入模板')
+    XLSX.writeFile(wb, '单价工序资料_导入模板.xlsx')
+    ElMessage.success('模板已下载')
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e)
+    ElMessage.error('模板下载失败：' + msg)
+  }
+}
+
+/** 触发隐藏的文件选择框 */
+function triggerImport() {
+  if (fileInputRef.value) {
+    fileInputRef.value.value = '' // 重置以便重复选择同一文件
+    fileInputRef.value.click()
+  }
+}
+
+/** 文件选择变化事件 */
+async function onFileChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  await handleImport(file)
+}
+
+/** 解析 Excel 并调用后端导入接口 */
+async function handleImport(file: File) {
+  importing.value = true
+  try {
+    const mod = await import('xlsx')
+    const XLSX = (mod.default ?? mod) as typeof import('xlsx')
+    if (!XLSX || !XLSX.read) throw new Error('xlsx 模块加载异常')
+
+    const buf = await file.arrayBuffer()
+    const wb = XLSX.read(buf, { type: 'array' })
+    const sheetName = wb.SheetNames[0]
+    const ws = wb.Sheets[sheetName]
+    // header=1 取二维数组，含表头
+    const rows: unknown[][] = XLSX.utils.sheet_to_json(ws, { header: 1, blankrows: false })
+
+    if (!rows || rows.length < 2) {
+      ElMessage.warning('Excel 无有效数据行（需包含表头）')
+      return
+    }
+
+    // 表头映射：找 物料编码 / 物料名称 / process_name / 单价 所在列
+    const header = rows[0] as string[]
+    const idxCode = header.findIndex((h) => String(h).trim() === '物料编码')
+    const idxName = header.findIndex((h) => String(h).trim() === '物料名称')
+    const idxProc = header.findIndex((h) => String(h).trim().toLowerCase() === 'process_name' || String(h).trim() === 'process_name' || String(h).trim() === '工序名称')
+    const idxPrice = header.findIndex((h) => String(h).trim() === '单价' || String(h).trim() === '单价(元)' || String(h).trim().toLowerCase() === 'unitprice')
+
+    if (idxCode < 0) {
+      ElMessage.error('Excel 必须包含「物料编码」列')
+      return
+    }
+
+    // 转换为 WagePrice JSON 数组
+    const payload: Partial<WagePrice>[] = []
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i] as (string | number | undefined)[]
+      const materialCode = idxCode >= 0 ? (r[idxCode] ?? '').toString().trim() : ''
+      if (!materialCode) continue // 跳过空行
+
+      const row: Partial<WagePrice> = { materialCode }
+      if (idxName >= 0) {
+        const v = r[idxName]
+        row.materialName = v != null ? String(v).trim() : undefined
+      }
+      if (idxProc >= 0) {
+        const v = r[idxProc]
+        row.processName = v != null ? String(v).trim() : undefined
+      }
+      if (idxPrice >= 0) {
+        const v = r[idxPrice]
+        const num = Number(v)
+        row.unitPrice = v != null && v !== '' && !Number.isNaN(num) ? num : 0
+      } else {
+        row.unitPrice = 0
+      }
+      row.status = '启用'
+      payload.push(row)
+    }
+
+    if (payload.length === 0) {
+      ElMessage.warning('Excel 无有效数据行')
+      return
+    }
+
+    // 调后端批量导入
+    const { data } = await importPrices(payload)
+    const result = data!
+    const { inserted = 0, updated = 0, skipped = 0, errors = [] } = result
+    ElMessage.success(result.message || `导入完成：新增${inserted}，更新${updated}，跳过${skipped}`)
+
+    // 如有错误，弹出详细信息
+    if (errors.length > 0) {
+      const preview = errors.slice(0, 10).join('\n') + (errors.length > 10 ? `\n... 等共 ${errors.length} 条` : '')
+      ElMessageBox.alert(preview, `导入错误 (${errors.length}条)`, { type: 'warning' })
+    }
+
+    load()
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e)
+    console.error('[单价工序资料] 导入失败:', e)
+    ElMessage.error('导入失败：' + msg)
+  } finally {
+    importing.value = false
   }
 }
 </script>

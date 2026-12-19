@@ -1,1 +1,0 @@
-import{s as r}from"./index--H2ev48_.js";const t="/wage/price";function n(e){return r.get(t,{params:e})}function s(e){return r.get(`${t}/candidates`,{params:{materialCode:e}})}function c(e){return e.id?r.put(`${t}/${e.id}`,e):r.post(t,e)}function u(e){return r.delete(`${t}/${e}`)}export{n as a,u as d,s as l,c as s};

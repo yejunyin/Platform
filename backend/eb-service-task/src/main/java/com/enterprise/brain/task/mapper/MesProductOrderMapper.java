@@ -16,12 +16,23 @@ import java.util.List;
 public interface MesProductOrderMapper extends BaseMapper<MesProductOrder> {
 
     /**
-     * 拉取全部生产订单（按用户提供的原始 SQL；schedulepriority/unit 在 MES 中若不存在则以 NULL 兜底，Java 层再映射/赋默认值）
+     * 拉取当天生产订单（注塑车间）；keyword 不为空时按任务号/工单号/产品名搜索且不限时间
      */
-    @Select("select id,producttype,starttime,ordercode,pcode,machcode,materialid,materialname,total,spec,dept,staffname," +
+    @Select("<script>" +
+            "select TOP 500 id,producttype,starttime,ordercode,pcode,machcode,materialid,materialname,total,spec,dept,staffname," +
             "scheduledpriority as schedulepriority,unit,BOMflag " +
-            "from mes_dwd_productOrder where starttime >= CAST(GETDATE() AS DATE)  and dept='注塑车间' order by starttime asc")
-    List<MesProductOrder> selectAllOrders();
+            "from mes_dwd_productOrder " +
+            "where 1=1 " +
+            "<if test='keyword != null and keyword != \"\"'>" +
+            "  and (pcode like '%' + #{keyword} + '%' or ordercode like '%' + #{keyword} + '%' or materialname like '%' + #{keyword} + '%')" +
+            "</if>" +
+            "<if test='keyword == null or keyword == \"\"'>" +
+            "  and starttime >= CAST(GETDATE() AS DATE) and starttime &lt; DATEADD(DAY, 1, CAST(GETDATE() AS DATE))" +
+            "  and dept='注塑车间'" +
+            "</if>" +
+            " order by starttime asc" +
+            "</script>")
+    List<MesProductOrder> selectAllOrders(@Param("keyword") String keyword);
 
     /**
      * 工资核算同步用：拉取近一年 MES 生产订单（不按车间/当天过滤），按开始时间倒序

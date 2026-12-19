@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { WagePrice } from './types'
+import type { WagePrice, WagePriceImportResult } from './types'
 
 const BASE = '/wage/price'
 
@@ -27,4 +27,9 @@ export function savePrice(data: Partial<WagePrice>) {
 
 export function deletePrice(id: string) {
   return request.delete<unknown, R<boolean>>(`${BASE}/${id}`)
+}
+
+/** Excel 批量导入（前端已解析为 JSON 数组） */
+export function importPrices(rows: Partial<WagePrice>[]) {
+  return request.post<unknown, R<WagePriceImportResult>>(`${BASE}/import`, rows)
 }

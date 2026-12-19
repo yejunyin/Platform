@@ -572,6 +572,9 @@ public class MaterialReturnServiceImpl implements MaterialReturnService {
         // 30 → 40 退料单/补料单已生成
         String erpBillNo = erpBillNos[0];
         String erpFeedBillNo = erpBillNos[1];
+        // 同步回内存对象：M6.6 自动推送 WMS 时 pushFeedMtrl 需从 call 取 FReturnBillNo(退料单号)
+        call.setErpOrderNo(erpBillNo);
+        call.setErpReplenishOrderNo(erpFeedBillNo);
         updateStatus(call.getId(), DbMaterialCall.STATUS_ERP_CREATING, DbMaterialCall.STATUS_ERP_CREATED, uw ->
                 uw.set(DbMaterialCall::getErpOrderNo, erpBillNo)
                         .set(DbMaterialCall::getErpReplenishOrderNo, erpFeedBillNo)

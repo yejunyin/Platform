@@ -36,9 +36,11 @@ public class MaterialCallController {
     private MaterialCallService materialCallService;
 
     @GetMapping("/tasks")
-    @Operation(summary = "获取生产任务列表", description = "从 MES mes_dwd_productOrder 表拉取生产任务")
-    public Result<List<MaterialCallTaskDTO>> listTasks() {
-        return Result.success(materialCallService.listTasks());
+    @Operation(summary = "获取生产任务列表", description = "从 MES mes_dwd_productOrder 表拉取生产任务；keyword 可空，有值时按任务号/工单号/产品名搜索且不限时间")
+    public Result<List<MaterialCallTaskDTO>> listTasks(
+            @Parameter(description = "搜索关键字（任务号/工单号/产品名），空=仅当天数据")
+            @RequestParam(value = "keyword", required = false) String keyword) {
+        return Result.success(materialCallService.listTasks(keyword));
     }
 
     @GetMapping("/materials")

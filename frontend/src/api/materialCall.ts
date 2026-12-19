@@ -4,8 +4,10 @@ import type { Task, Material, Call, Alert } from '@/views/task/MaterialCall/type
 const baseUrl = '/material-call'
 
 export const materialCallApi = {
-  /** 从 MES mes_dwd_productOrder 拉取生产任务列表 */
-  listTasks: () => request.get<Task[]>(`${baseUrl}/tasks`),
+  /** 从 MES mes_dwd_productOrder 拉取生产任务列表；keyword 可空 */
+  listTasks: (keyword?: string) => request.get<Task[]>(`${baseUrl}/tasks`, {
+    params: keyword ? { keyword } : undefined,
+  }),
 
   /** 拉取备料明细；taskId 可空（空=查全部） */
   listMaterials: (taskId?: string) =>

@@ -16,8 +16,9 @@ public interface MaterialCallService {
 
     /**
      * 拉取 MES 生产任务列表
+     * @param keyword 任务号/工单号/产品名搜索（可空）；有值时不限时间，无值时仅当天
      */
-    List<MaterialCallTaskDTO> listTasks();
+    List<MaterialCallTaskDTO> listTasks(String keyword);
 
     /**
      * 查询备料明细

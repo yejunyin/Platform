@@ -194,32 +194,44 @@ export function useMaterialCall() {
   // ========================================================
   //  数据加载 / 过滤
   // ========================================================
-  const loadFilteredTasks = () => {
+  /** 从后端拉任务列表；keyword 非空时后端会查全库不限时间 */
+  const loadTasksFromApi = async () => {
+    try {
+      const keyword = filters.search ? filters.search.trim() : undefined
+      const res = await materialCallApi.listTasks(keyword)
+      if (Array.isArray(res.data)) {
+        DB.tasks = res.data.filter((t) => t && t.id)
+      }
+    } catch (e) {
+      console.error('拉取 MES 生产任务失败，沿用本地 mock:', e)
+    }
+  }
+
+  /** 点"检索"按钮：先从后端拉，再做前端状态/车间过滤 */
+  const loadFilteredTasks = async () => {
+    // 有搜索关键字 → 后端带 keyword 拉历史数据；没关键字 → 拉当天数据
+    await loadTasksFromApi()
+    applyLocalTaskFilters()
+  }
+
+  /** 前端本地过滤（状态、车间），不包含搜索——搜索已交给后端 */
+  const applyLocalTaskFilters = () => {
     let list = tasksWithComputed.value.slice()
     if (filters.status === 'active') list = list.filter((t) => t.computed_status !== 'ready')
     else if (filters.status !== 'all') list = list.filter((t) => t.computed_status === filters.status)
     if (filters.workshop !== 'all') list = list.filter((t) => t.workshop === filters.workshop)
-    if (filters.search) {
-      const s = filters.search.toLowerCase()
-      list = list.filter((t) =>
-        t.id.toLowerCase().includes(s) ||
-        t.product_name.toLowerCase().includes(s) ||
-        t.order_no.toLowerCase().includes(s),
-      )
-    }
     list.sort((a, b) => (a.planned_start || '').localeCompare(b.planned_start || ''))
     filteredTasks.value = list
-    // 同步分页总数；若当前页超出新总数则回退到第 1 页
     taskPagination.total = list.length
     const maxPage = Math.max(1, Math.ceil(list.length / taskPagination.pageSize))
     if (taskPagination.currentPage > maxPage) taskPagination.currentPage = 1
   }
 
-  const resetTaskFilters = () => {
+  const resetTaskFilters = async () => {
     filters.status = 'active'
     filters.workshop = 'all'
     filters.search = ''
-    loadFilteredTasks()
+    await loadFilteredTasks()
   }
 
   const loadMaterials = () => {
@@ -300,18 +312,6 @@ export function useMaterialCall() {
       }
     } catch (e) {
       console.error('拉取预警失败，沿用本地 mock:', e)
-    }
-  }
-
-  // 从 MES 后端拉取生产任务，覆盖本地 mock 的 DB.tasks
-  const loadTasksFromApi = async () => {
-    try {
-      const res = await materialCallApi.listTasks()
-      if (Array.isArray(res.data)) {
-        DB.tasks = res.data.filter((t) => t && t.id)
-      }
-    } catch (e) {
-      console.error('拉取 MES 生产任务失败，沿用本地 mock:', e)
     }
   }
 
@@ -679,6 +679,7 @@ export function useMaterialCall() {
     // 数据加载
     refreshAll,
     loadFilteredTasks,
+    applyLocalTaskFilters,
     loadFilteredCalls,
     loadFilteredAlerts,
     resetTaskFilters,
